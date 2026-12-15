@@ -179,7 +179,7 @@ label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
     <p><b>Input compreensível:</b> muita escuta e leitura em que você entende quase tudo (cerca de 98% das palavras). <b>Repetição espaçada:</b> revisar no momento em que ia esquecer, tentando lembrar antes de ver a resposta. <b>Shadowing:</b> repetir junto com o áudio melhora pronúncia e fluência. <b>Output com correção:</b> falar e receber feedback mostra o que falta. <b>Hábito diário</b> vale mais que maratonas.</p>
     <p class="mut">Referência: a Cambridge estima de 350 a 400 horas acumuladas para B1 e de 500 a 600 para B2. Uma hora por dia mais o fim de semana dá cerca de 400 horas no ano.</p>
   </div>
-<div class="card" id="bkCard"><h3>Levar o progresso para outro aparelho</h3><p class="mut">Seu progresso fica salvo neste navegador. Para continuar em outro aparelho, baixe o arquivo aqui e carregue lá.</p><div class="row"><button class="p" id="bkOut">Baixar meu progresso</button><button id="bkInB">Carregar progresso</button><input type="file" id="bkIn" accept=".json,application/json" hidden></div><p id="bkInfo" class="mut"></p></div>
+<div class="card" id="bkCard"><h3>Levar o progresso para outro aparelho</h3><p class="mut">Seu progresso fica salvo neste navegador. Para continuar em outro aparelho, baixe o arquivo aqui e carregue lá.</p><div class="row"><button class="p" id="bkOut">Baixar meu progresso</button><button id="bkInB">Carregar progresso</button><input type="file" id="bkIn" accept=".json,application/json" hidden></div><p id="bkInfo" class="mut"></p><div id="ghBox" class="hide" style="margin-top:16px"></div></div>
 </section>
 
 </div></main>
@@ -583,10 +583,31 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
     stop:()=>{if(rec)rec.stop();return Promise.resolve()}}}
 function wireDict(d){dict=d;if(!d)return;d.onPartial(({text})=>onHeard(text,false));d.onFinal(({text})=>onHeard(text,true));d.onState(({state})=>{if(state==='idle'){if(micTarget&&micTarget.kind==='test')tMicIdle();micTarget=null}document.querySelectorAll('[data-mic]').forEach(b=>b.textContent=state==='listening'&&micTarget&&micTarget.kind==='ans'&&micTarget.id===b.dataset.mic?'■ Parar':'🎙 Falar')})}
 
+/* automatic sync for the web version: a secret Gist in the learner's own GitHub, same get/set shape as Claude's db */
+const GH='https://api.github.com',GF='vit-english-progresso.json',GK='vit-gh';
+const ghH=tok=>({Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'});
+function ghDb(tok,id){const h=ghH(tok);return{doc:()=>({
+  get:async()=>{const r=await fetch(GH+'/gists/'+id,{headers:h,cache:'no-store'});if(!r.ok)throw r.status;const f=(await r.json()).files[GF];let txt=f&&f.content;if(f&&f.truncated)txt=await(await fetch(f.raw_url,{cache:'no-store'})).text();const d=txt?JSON.parse(txt):null;return{exists:!!(d&&d.start),data:()=>d,metadata:{}}},
+  set:async d=>{const r=await fetch(GH+'/gists/'+id,{method:'PATCH',headers:h,body:JSON.stringify({files:{[GF]:{content:JSON.stringify(d)}}})});if(!r.ok)throw r.status}})}}
+async function ghConnect(tok){const h=ghH(tok);
+  const r=await fetch(GH+'/gists?per_page=100',{headers:h,cache:'no-store'});if(!r.ok)throw r.status;
+  const g=(await r.json()).find(x=>x.files&&x.files[GF]);let id=g&&g.id;
+  if(!id){const c=await fetch(GH+'/gists',{method:'POST',headers:h,body:JSON.stringify({description:'VIT English Coach: progresso',public:false,files:{[GF]:{content:JSON.stringify(S)}}})});if(!c.ok)throw c.status;id=(await c.json()).id}
+  localStorage.setItem(GK,JSON.stringify({tok,id}));return id}
+function renderGh(){const g=JSON.parse(localStorage.getItem(GK)||'null');$('ghBox').classList.remove('hide');
+  $('ghBox').innerHTML=g?`<h3>Sincronização automática ✓</h3><p class="mut">Este aparelho salva e lê o progresso no seu GitHub. Repita a conexão em cada aparelho que você usar.</p><button id="ghOff">Desconectar este aparelho</button>`
+  :`<h3>Sincronização automática pelo GitHub</h3><p class="mut">Faça uma vez em cada aparelho:</p><ol><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=VIT+English+Coach" target="_blank" rel="noopener">Abra esta página do GitHub</a>, deixe marcada só a opção <b>gist</b>, escolha a validade e clique em <i>Generate token</i>.</li><li>Copie a chave gerada (começa com ghp_) e cole aqui.</li></ol><div class="row"><input id="ghTok" type="password" placeholder="Cole a chave do GitHub" autocomplete="off" style="flex:1"><button class="p" id="ghOn">Conectar</button></div><p id="ghInfo" class="mut"></p>`}
+document.addEventListener('click',async e=>{
+  if(e.target.id==='ghOff'){localStorage.removeItem(GK);db=null;dbReady=false;renderGh();$('sync').textContent='Progresso salvo neste navegador.'}
+  if(e.target.id==='ghOn'){const tok=$('ghTok').value.trim();if(!tok)return;$('ghInfo').textContent='Conectando…';
+    try{const id=await ghConnect(tok);db=ghDb(tok,id);dbReady=false;synced=false;await pull();renderGh()}
+    catch(err){$('ghInfo').textContent=err===401||err===403||err===404?'O GitHub recusou essa chave. Confira se a opção gist estava marcada.':'Não consegui falar com o GitHub agora. Tente de novo.'}}
+});
+
 /* boot */
 fillSettings();renderTop();markPhase();renderL();renderR();renderSh();renderRpList();renderRp();renderTrail();route();
 (async()=>{
-  if(!window.claude||!claude.use){wireDict(webDict());$('sync').textContent='Progresso salvo neste navegador. Para outro aparelho, use "Levar o progresso" na aba Plano.';return}
+  if(!window.claude||!claude.use){wireDict(webDict());renderGh();const g=JSON.parse(localStorage.getItem(GK)||'null');if(g){db=ghDb(g.tok,g.id);await pull()}else $('sync').textContent='Progresso salvo neste navegador. Para outro aparelho, veja a aba Plano.';return}
   claude.use('tts').then(t=>{tts=t}).catch(()=>{});
   claude.use('dictation').then(wireDict).catch(()=>{});
   try{db=await claude.use('db');await pull()}catch(e){db=null}

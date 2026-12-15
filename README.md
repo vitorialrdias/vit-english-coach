@@ -9,6 +9,6 @@ App web para estudar inglês em 12 meses, com prática de listening, reading e s
 Tudo roda no navegador, sem servidor, sem IA e sem custo:
 - a voz usa a síntese de fala do próprio navegador;
 - o microfone usa o reconhecimento de fala do navegador (Chrome, Edge ou Safari);
-- o progresso fica salvo no navegador, e para continuar em outro aparelho basta usar **Plano → Levar o progresso para outro aparelho**.
+- o progresso fica salvo no navegador e pode sincronizar sozinho entre aparelhos por um Gist privado no seu GitHub (aba **Plano**). Também dá para baixar e carregar o progresso em arquivo.
 
 Para publicar, ative o GitHub Pages em *Settings → Pages → Deploy from a branch → main / (root)*.
