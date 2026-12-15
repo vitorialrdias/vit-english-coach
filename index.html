@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIT English Coach</title>
+<meta name="claude:search" content="A personal English study app that follows a 12-month plan. Each day shows a short routine with checkboxes, and tabs let the learner practise listening with dictation, reading level-graded texts with questions, speaking through shadowing, guided role-play conversations and spoken answers about texts that are checked by key ideas, and reviewing vocabulary with spaced-repetition flashcards. Includes a CEFR placement test covering grammar, reading, listening and speaking. Bold blue and coral study-notebook look.">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: encouraging coach, concise, Portuguese UI with English practice content
+   IDEA: a pocket study notebook with a daily ticket you punch
+   PICTURE: the live day ticket (phase, streak, 4 punches) at the top; each tab is a working tool
+   COLOUR and TYPE: cobalt field, white paper, coral accent; DM Serif Display titles + Inter
+   LAYOUT: cobalt header band with ticket, sticky tab row, one calm column of tools up to 880px */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#0e1330);--paper:light-dark(#fff,#161d45);--ink:light-dark(#151a33,#eef0fb);--mut:light-dark(#5a6080,#a9b0d6);--line:light-dark(#dde1f0,#2a3366);--blue:#2f4bd8;--blue2:light-dark(#e8ecff,#1f2a66);--coral:#ff5a36;--ok:light-dark(#15803d,#4ade80);--bad:light-dark(#c2261b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:32px}h3{font-size:22px}
+.top{background:var(--blue);color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px) 0}
+.wrap{max-width:880px;margin:0 auto}
+.ticket{background:#fff;color:#151a33;border-radius:16px 16px 0 0;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:20px;position:relative}
+.ticket:before,.ticket:after{content:"";position:absolute;bottom:-1px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.ticket:before{left:-9px}.ticket:after{right:-9px}
+.punches{display:flex;gap:10px;flex-wrap:wrap}
+.punch{width:52px;height:52px;border-radius:50%;border:2px dashed #b9c1e6;display:grid;place-items:center;font-size:12px;font-weight:600;color:#5a6080;cursor:pointer;background:none}
+.punch.on{background:var(--coral);border:2px solid var(--coral);color:#fff}
+.big{font-family:"DM Serif Display",serif;font-size:44px;line-height:1;color:var(--blue)}
+nav{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;overflow-x:auto;gap:4px;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:14px 12px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--coral)}
+main{padding:28px max(5vw,16px) 64px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:500}
+button.p{background:var(--blue);color:#fff;border-color:var(--blue)}
+button.c{background:var(--coral);color:#fff;border-color:var(--coral)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+select,input,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:100%}
+textarea{min-height:110px;resize:vertical}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.mut{color:var(--mut);font-size:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad);text-decoration:line-through}.miss{color:var(--bad);font-weight:600}
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.task input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--coral)}
+.task a{color:var(--blue);font-weight:500}
+.reading{font-size:18px;line-height:1.75}
+.reading span{cursor:pointer;border-radius:4px}.reading span:hover{background:var(--blue2)}.reading span.saved{background:var(--coral);color:#fff}.reading span.sel{outline:2px solid var(--coral)}
+#wMenu{position:absolute;z-index:20;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;gap:6px;flex-wrap:wrap}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;margin-bottom:12px}
+.msg{padding:10px 14px;border-radius:12px;max-width:85%}
+.me{align-self:flex-end;background:var(--blue);color:#fff}.ai{align-self:flex-start;background:var(--blue2)}
+.fix{font-size:14px;color:var(--mut);margin-top:6px}
+.bubble{background:var(--blue2);border-radius:12px;padding:12px 14px;margin:10px 0}.ans textarea{min-height:80px}.hit{color:var(--ok)}.nohit{color:var(--bad)}
+.flash{text-align:center;padding:32px 16px}.flash .f{font-family:"DM Serif Display",serif;font-size:34px}
+.phase{display:grid;grid-template-columns:90px minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+.phase b{font-family:"DM Serif Display",serif;font-size:22px;font-weight:400;color:var(--blue)}
+.phase.now b{color:var(--coral)}
+.bar{height:8px;background:var(--blue2);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--coral)}
+.hide{display:none!important}
+.q{margin:12px 0}.q button{margin:4px 6px 0 0}
+@media(max-width:600px){.ticket{grid-template-columns:1fr}.phase{grid-template-columns:1fr;gap:4px}}
+@media(prefers-reduced-motion:no-preference){.punch{transition:background .25s,transform .25s}.punch.on{transform:rotate(-8deg)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>VIT English Coach</h1>
+  <div style="opacity:.85">Um ano para ouvir, ler e falar inglês com confiança.</div>
+  <div id="sync" style="font-size:13px;opacity:.85;margin-top:6px">Progresso salvo só neste aparelho por enquanto.</div>
+  <div class="ticket">
+    <div>
+      <div id="tPhase" style="font-weight:600"></div>
+      <div class="mut" id="tSub" style="color:#5a6080"></div>
+      <div class="punches" id="punches" style="margin-top:12px"></div>
+    </div>
+    <div style="text-align:right"><div class="big" id="streak">0</div><div style="font-size:13px;color:#5a6080">dias seguidos</div></div>
+  </div>
+</div></header>
+<nav><div class="wrap" id="tabs"></div></nav>
+<main><div class="wrap">
+<div class="card hide" id="lessonBar" style="border-color:var(--coral);padding:12px 16px"></div>
+
+<section id="v-hoje">
+  <div class="card" id="curLesson"></div>
+  <div class="card" id="testNudge" style="border-color:var(--coral)"><h3>Comece pelo teste de nivelamento</h3><p>Cerca de 35 minutos para medir gramática, leitura, listening e fala no padrão CEFR. O resultado ajusta o nível de tudo no app.</p><a href="#teste"><button class="c">Fazer o teste</button></a></div>
+  <div class="card"><h2>Rotina de hoje</h2><div id="tasks"></div></div>
+  <div class="card"><h3>Meu progresso</h3><div class="grid" id="prog"></div><p class="mut" style="margin:16px 0 6px">Últimos 28 dias (quanto mais forte, mais pilares no dia)</p><div id="cal" style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;max-width:520px"></div></div>
+  <div class="card"><h3>Meu perfil</h3>
+    <div class="grid">
+      <div><label for="sLevel">Nível atual</label><select id="sLevel"><option>A1</option><option>A2</option><option selected>B1</option><option>B2</option><option>C1</option></select></div>
+      <div><label for="sMin">Minutos por dia</label><select id="sMin"><option>30</option><option selected>60</option><option>90</option></select></div>
+      <div><label for="sStart">Início do plano</label><input type="date" id="sStart"></div>
+    </div>
+    <div style="margin-top:12px"><label for="sTopics">Temas que eu curto (os textos e conversas usam isso)</label><input id="sTopics" placeholder="tecnologia, viagens, séries"></div>
+    <p class="mut" id="saveNote"></p>
+  </div>
+</section>
+
+<section id="v-listening" class="hide">
+  <div class="card"><h2>Ditado</h2>
+    <p class="mut">Ouça cada frase, escreva o que entendeu e confira. É escuta ativa: treina o ouvido a separar as palavras.</p>
+    <div class="row"><button class="p" id="lNew">Novo trecho</button>
+      <label style="margin:0">Velocidade <input type="range" id="lRate" min="0.7" max="1.2" step="0.1" value="0.9" style="width:120px;min-height:0;vertical-align:middle"></label></div>
+    <p class="mut" id="lInfo"></p>
+    <div id="lList"></div>
+  </div>
+</section>
+
+<section id="v-reading" class="hide">
+  <div class="card"><h2>Leitura no seu nível</h2>
+    <p class="mut">Leia sem traduzir tudo. Toque numa palavra para ouvir a pronúncia ou salvá-la no vocabulário. Toque de novo para fechar.</p>
+    <button class="p" id="rNew">Novo texto</button> <span class="mut" id="rInfo"></span>
+    <h3 id="rTitle" style="margin-top:20px"></h3>
+    <div class="reading" id="rText" style="position:relative"></div>
+    <div id="rQs"></div>
+    <div id="rOpen"></div>
+  </div>
+</section>
+
+<section id="v-speaking" class="hide">
+  <div class="card"><h2>Shadowing</h2>
+    <p class="mut">Ouça, depois repita imitando o ritmo. O app compara o que você falou com a frase.</p>
+    <div class="row"><button id="shNew">Outras frases</button></div>
+    <div id="shList"></div>
+  </div>
+  <div class="card"><h2>Conversa guiada</h2>
+    <p class="mut">Escolha uma situação. Ouça a fala, responda falando em inglês e confira se a sua resposta cobriu os pontos principais. Depois ouça a resposta modelo e compare.</p>
+    <div class="row" id="rpList"></div>
+    <div id="rpBox" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<section id="v-vocab" class="hide">
+  <div class="card"><h2>Flashcards</h2>
+    <p class="mut" id="vInfo"></p>
+    <div class="flash" id="flash"></div>
+    <div class="row" id="vBtns" style="justify-content:center"></div>
+  </div>
+  <div class="card"><h3>Adicionar palavra</h3>
+    <div class="grid"><div><label for="vF">Inglês</label><input id="vF"></div><div><label for="vB">Significado / exemplo</label><input id="vB"></div></div>
+    <div class="row" style="margin-top:10px"><button class="p" id="vAdd">Adicionar</button></div>
+  </div>
+</section>
+
+<section id="v-trilha" class="hide">
+  <div class="card" id="uBox"></div>
+  <div class="card"><h2>Trilha do ano</h2><p class="mut">12 lições nas 4 fases do plano, do B1 ao C1. Cada lição tem 4 passos: ouvir, ler, falar e vocabulário. Terminar uma lição libera a próxima. As lições até o seu nível ficam abertas para revisão.</p><div class="bar" style="margin:12px 0"><i id="trBar" style="width:0"></i></div><div id="trList"></div></div>
+</section>
+
+<section id="v-teste" class="hide">
+  <div class="card" id="tIntro"><h2>Teste de nivelamento</h2>
+    <p>Quatro partes, cerca de 35 minutos, com questões que vão do A1 ao C2 do Quadro Europeu (CEFR):</p>
+    <p><b>1. Gramática e vocabulário</b> · 30 questões, 5 por nível<br><b>2. Reading</b> · 4 textos do A2 ao C1, 3 perguntas cada<br><b>3. Listening</b> · 4 áudios do A2 ao C1, cada um toca no máximo 2 vezes<br><b>4. Speaking</b> · 3 falas de 1 a 2 minutos, medidas por quantidade de fala, ritmo, conectores e estruturas</p>
+    <p><b>Regras para o resultado valer:</b> sem dicionário, tradutor ou ajuda. Não dá para voltar. Se não souber, toque em <i>Não sei</i> em vez de chutar: chute certo infla o nível e deixa o plano difícil demais.</p>
+    <p class="mut">Um nível só conta se você acertar pelo menos 60% dele e de todos os níveis abaixo. Para uma segunda opinião independente, faça também o <a href="https://efset.org/" target="_blank" rel="noopener">EF SET</a> (gratuito, alinhado ao CEFR) e compare.</p>
+    <button class="c" id="tStart">Começar o teste</button>
+    <div id="tHist" style="margin-top:16px"></div>
+  </div>
+  <div class="card hide" id="tRun">
+    <div class="row" style="justify-content:space-between"><b id="tPart"></b><span class="mut" id="tCount"></span></div>
+    <div class="bar" style="margin:10px 0 20px"><i id="tBar" style="width:0"></i></div>
+    <div id="tBody"></div>
+    <p class="mut" id="tInfo"></p>
+    <div class="row"><button class="p" id="tNext" disabled>Próxima</button></div>
+  </div>
+  <div class="card hide" id="tRes"></div>
+</section>
+
+<section id="v-plano" class="hide">
+  <div class="card"><h2>O ano em 4 fases</h2><div id="phases"></div></div>
+  <div class="card"><h3>Por que este método</h3>
+    <p><b>Input compreensível:</b> muita escuta e leitura em que você entende quase tudo (cerca de 98% das palavras). <b>Repetição espaçada:</b> revisar no momento em que ia esquecer, tentando lembrar antes de ver a resposta. <b>Shadowing:</b> repetir junto com o áudio melhora pronúncia e fluência. <b>Output com correção:</b> falar e receber feedback mostra o que falta. <b>Hábito diário</b> vale mais que maratonas.</p>
+    <p class="mut">Referência: a Cambridge estima de 350 a 400 horas acumuladas para B1 e de 500 a 600 para B2. Uma hora por dia mais o fim de semana dá cerca de 400 horas no ano.</p>
+  </div>
+<div class="card" id="bkCard"><h3>Levar o progresso para outro aparelho</h3><p class="mut">Seu progresso fica salvo neste navegador. Para continuar em outro aparelho, baixe o arquivo aqui e carregue lá.</p><div class="row"><button class="p" id="bkOut">Baixar meu progresso</button><button id="bkInB">Carregar progresso</button><input type="file" id="bkIn" accept=".json,application/json" hidden></div><p id="bkInfo" class="mut"></p></div>
+</section>
+
+</div></main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const daysBetween=(a,b)=>{const p=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};return Math.round((p(b)-p(a))/864e5)};
+
+const PHASES=[
+ {m:'Meses 1–3',n:'Fundação',g:'Ouvido destravado, 1.000 palavras mais frequentes, sons difíceis para brasileiros.',l:'Podcasts para learners em velocidade lenta, ditados curtos.',r:'Graded readers nível 1–2.',s:'Shadowing diário e falar sozinho descrevendo o dia.',k:'Entender ~70% de um episódio para learners; gravar 1 min de apresentação.'},
+ {m:'Meses 4–6',n:'Volume',g:'2.000 palavras e muito mais input.',l:'Séries com legenda em inglês, YouTube no seu tema.',r:'Graded readers 3–4 e notícias simplificadas.',s:'1 conversa por semana; monólogos de 2 min.',k:'Contar uma história de 3 min sem travar.'},
+ {m:'Meses 7–9',n:'Imersão no seu mundo',g:'Vocabulário dos seus temas e conteúdo nativo.',l:'Podcasts nativos; vídeos sem legenda, depois com.',r:'Livros fáceis originais, artigos do seu trabalho.',s:'2 conversas por semana; simular reuniões e entrevistas.',k:'Apresentar um assunto por 5 min.'},
+ {m:'Meses 10–12',n:'Fluência e polimento',g:'Naturalidade, corrigir erros fixos, consolidar B2.',l:'Conteúdo nativo sem legenda, sotaques variados.',r:'Livros completos e textos opinativos.',s:'Debates e opiniões; gravar e corrigir toda semana.',k:'Teste de nível e comparar a gravação do mês 1 com a do mês 12.'}];
+
+const BANK={
+ more:["I've been meaning to call you, but things have been crazy at work.", "Could you send me the report by the end of the day?", "We ended up staying at home because it was pouring with rain.", "If you'd told me earlier, I could have helped you.", "She's thinking about changing jobs next year.", "I can't remember where I left my keys this morning.", "The train was delayed, so I missed the first part of the meeting.", "Do you mind if I open the window? It's really warm in here.", "He's been learning to play the guitar for about six months.", "I'd rather stay in tonight and watch a movie.", "They've just moved into a new apartment near the city centre.", "It took me a while to get used to driving on the left.", "Let's catch up over lunch sometime next week.", "I didn't realise how late it was until I looked at my phone.", "The new update should fix most of the bugs we found.", "She asked me whether I had finished the project.", "You should have seen his face when he heard the news.", "I'm looking for a place where I can study without distractions.", "Unless we leave now, we're going to be late.", "What I like most about this city is the food.", "He told me he would be working from home on Friday.", "There's no point in worrying about things you can't control.", "By the time we got there, the shop had already closed.", "I wish I had more time to read during the week.", "Would you be able to give me a hand with these boxes?", "The more you practise, the easier it gets.", "I'm not sure it's worth paying extra for faster delivery.", "She managed to finish the marathon despite the heat.", "Have you had a chance to look at the proposal yet?", "It's been ages since we last saw each other."],
+texts:[{"l": 2, "title": "Learning Online", "text": "When Lucas started an online course in data analysis, he thought it would be easy to fit it into his routine. He planned to study every evening after work. In practice, he was often too tired, and by the third week he had fallen behind. Instead of giving up, he changed his strategy. He began studying for thirty minutes before breakfast, when his mind was fresh, and he turned off notifications on his phone. He also joined an online group where students shared their progress. Two months later, he had finished the course and built a small project that he now uses at work.", "questions": [{"q": "Why did Lucas fall behind?", "options": ["He was too tired in the evenings", "The course was too expensive", "His computer broke"], "answer": 0}, {"q": "What did he change?", "options": ["He started studying in the morning", "He stopped working", "He chose a different course"], "answer": 0}, {"q": "What helped him stay motivated?", "options": ["A group of other students", "His manager", "A paid tutor"], "answer": 0}], "glossary": [{"word": "fallen behind", "meaning": "ficado para trás"}, {"word": "strategy", "meaning": "estratégia"}, {"word": "fresh", "meaning": "descansada"}, {"word": "notifications", "meaning": "notificações"}, {"word": "progress", "meaning": "progresso"}]}, {"l": 2, "title": "A New Neighbour", "text": "Last month, a new family moved into the flat next to mine. At first I only saw them in the lift, and we just said hello. One Saturday, their little girl knocked on my door because their cat had climbed onto my balcony. While we were trying to get the cat back inside, I started chatting with her parents. They told me they had moved from Chile for work and didn't know many people yet. Since then, we have had dinner together twice, and they have taught me how to make empanadas. I never expected a runaway cat to lead to a new friendship.", "questions": [{"q": "Why did the girl knock on the door?", "options": ["Their cat was on the writer's balcony", "She was lost", "She wanted to borrow something"], "answer": 0}, {"q": "Where is the family from?", "options": ["Chile", "Spain", "Mexico"], "answer": 0}, {"q": "What has the writer learned from them?", "options": ["How to make empanadas", "How to speak Spanish", "How to look after cats"], "answer": 0}], "glossary": [{"word": "lift", "meaning": "elevador"}, {"word": "knocked", "meaning": "bateu"}, {"word": "balcony", "meaning": "sacada"}, {"word": "chatting", "meaning": "conversando"}, {"word": "runaway", "meaning": "fujão"}]}, {"l": 3, "title": "The Four-Day Week", "text": "Several companies have recently experimented with a four-day working week, keeping salaries the same while reducing hours. Early results have been surprisingly positive: many firms reported that productivity stayed level or even rose, while staff took fewer sick days and were less likely to resign. Critics, however, point out that the trials have mostly involved office-based businesses that volunteered to take part, which may have been especially well suited to the change. Hospitals, schools and factories face different challenges, since their work often cannot simply be compressed into fewer days. For now, the idea remains attractive but far from universal.", "questions": [{"q": "What happened to productivity in many companies?", "options": ["It stayed the same or improved", "It fell sharply", "It was not measured"], "answer": 0}, {"q": "Why are critics cautious?", "options": ["The companies involved may not be typical", "Salaries were reduced", "Workers disliked the change"], "answer": 0}, {"q": "What does the writer suggest about hospitals and schools?", "options": ["The model may be harder to apply there", "They already use it", "They refused to take part"], "answer": 0}], "glossary": [{"word": "trials", "meaning": "testes"}, {"word": "resign", "meaning": "pedir demissão"}, {"word": "well suited", "meaning": "adequado"}, {"word": "compressed", "meaning": "comprimido"}, {"word": "far from", "meaning": "longe de"}]}, {"l": 3, "title": "Why We Procrastinate", "text": "Procrastination is often dismissed as simple laziness, but psychologists increasingly see it as a problem of managing emotions rather than time. When a task makes us feel anxious, bored or insecure, putting it off offers immediate relief, even though we know the consequences will be worse later. This explains why people sometimes delay tasks they actually care about. Researchers suggest that, instead of relying on willpower, it helps to make the first step as small as possible, such as opening the document or writing a single sentence. Being kinder to ourselves after delaying, rather than harsh, also seems to reduce procrastination in the future.", "questions": [{"q": "According to psychologists, procrastination is mainly about…", "options": ["managing emotions", "being lazy", "having too much free time"], "answer": 0}, {"q": "Why do people put tasks off?", "options": ["It brings short-term relief", "They forget about them", "The tasks are too easy"], "answer": 0}, {"q": "Which strategy is recommended?", "options": ["Make the first step very small", "Rely on willpower", "Be harsh on yourself afterwards"], "answer": 0}], "glossary": [{"word": "dismissed", "meaning": "descartada"}, {"word": "putting it off", "meaning": "adiar"}, {"word": "relief", "meaning": "alívio"}, {"word": "willpower", "meaning": "força de vontade"}, {"word": "harsh", "meaning": "duro"}]}, {"l": 3, "title": "Learning a Language as an Adult", "text": "It is commonly believed that adults are worse language learners than children, but the picture is more nuanced. Children do have an advantage when it comes to acquiring a native-like accent, particularly if they start early. Adults, on the other hand, tend to progress faster in the initial stages, thanks to their ability to understand grammar explicitly and use effective study strategies. What adults often lack is not ability but time and exposure: a child may hear a language for thousands of hours, whereas an adult learner might manage a few hours a week. Increasing meaningful exposure is therefore one of the most effective things an adult can do.", "questions": [{"q": "In what area do children have an advantage?", "options": ["Developing a native-like accent", "Learning grammar rules", "Using study strategies"], "answer": 0}, {"q": "Why do adults often progress faster at first?", "options": ["They can understand grammar explicitly", "They have more free time", "They hear more of the language"], "answer": 0}, {"q": "What does the writer recommend for adults?", "options": ["Increase meaningful exposure", "Focus only on grammar", "Avoid study strategies"], "answer": 0}], "glossary": [{"word": "nuanced", "meaning": "cheio de nuances"}, {"word": "native-like", "meaning": "como de nativo"}, {"word": "explicitly", "meaning": "explicitamente"}, {"word": "exposure", "meaning": "exposição"}, {"word": "manage", "meaning": "conseguir"}]}, {"l": 4, "title": "The Attention Economy", "text": "Many of the apps we use every day are free, but that does not mean they cost us nothing. Their business model depends on capturing as much of our attention as possible, which is then sold to advertisers. Features such as endless scrolling, autoplay and unpredictable notifications are not accidental; they are deliberately designed to exploit well-documented quirks of human psychology. Some former engineers from large technology firms have publicly expressed regret over their role in building these systems. Yet placing the entire burden on individual self-control seems unrealistic when the opposing side employs teams of specialists whose job is precisely to keep us hooked.", "questions": [{"q": "How do free apps make money, according to the text?", "options": ["By selling users' attention to advertisers", "By charging hidden fees", "By selling devices"], "answer": 0}, {"q": "Features like endless scrolling are described as…", "options": ["intentionally designed", "accidental", "unpopular"], "answer": 0}, {"q": "The writer thinks relying only on self-control is…", "options": ["unrealistic", "the best solution", "unnecessary"], "answer": 0}], "glossary": [{"word": "capturing", "meaning": "capturar"}, {"word": "deliberately", "meaning": "de propósito"}, {"word": "quirks", "meaning": "peculiaridades"}, {"word": "burden", "meaning": "peso, responsabilidade"}, {"word": "hooked", "meaning": "viciados"}]}],
+ sentences:['I usually wake up at seven and make a cup of coffee.','Could you tell me where the nearest train station is?','She has been working on this project since January.','We should have left earlier to avoid the traffic.','If I had more free time, I would travel around the world.','I am not sure, but I think the meeting was moved to Friday.','They are looking forward to seeing you next weekend.','How long have you been learning English?','It was the best decision I have ever made.','Let me know if you need any help with that.'],
+ text:{title:'A Small Change',text:'Last year, Ana decided to learn English. She did not have much time, so she started with only twenty minutes a day. Every morning, she listened to a short podcast while she made breakfast. At night, she read a few pages of an easy book. At first, it was hard to understand fast speakers. After three months, she noticed something surprising: she could follow most of the conversation in her favourite series without subtitles. Small steps, she thought, can take you very far.',questions:[{q:'How much time did Ana study at the beginning?',options:['Two hours a day','Twenty minutes a day','Only on weekends'],answer:1},{q:'What did she notice after three months?',options:['She could understand most of her series','She stopped studying','She moved abroad'],answer:0}],glossary:[{word:'noticed',meaning:'percebeu'},{word:'surprising',meaning:'surpreendente'},{word:'follow',meaning:'acompanhar'}]}};
+
+BANK.sentences=BANK.sentences.concat(BANK.more);BANK.texts.unshift(Object.assign({l:1},BANK.text));
+const TRAIL={"texts": [{"l": 2, "title": "Planning a Trip", "text": "Planning a trip used to mean visiting a travel agent, but these days most people organise everything online. Marta, a nurse from Recife, is planning her first trip to Europe next spring. She has already booked her flights to Lisbon, and she is going to spend a week there before taking a train to Madrid. To save money, she will stay in small guesthouses instead of hotels. She is also learning some basic Spanish phrases on her phone. 'I'm a bit nervous because I've never travelled alone,' she says, 'but I'm sure it will be an amazing experience.'", "questions": [{"q": "Where will Marta go first?", "options": ["Lisbon", "Madrid", "Recife"], "answer": 0}, {"q": "How will she save money?", "options": ["By staying in guesthouses", "By travelling by bus", "By cooking every day"], "answer": 0}, {"q": "How does she feel about the trip?", "options": ["Nervous but excited", "Bored", "Angry"], "answer": 0}], "glossary": [{"word": "booked", "meaning": "reservou"}, {"word": "guesthouses", "meaning": "pousadas"}, {"word": "save money", "meaning": "economizar"}, {"word": "nervous", "meaning": "nervosa"}, {"word": "alone", "meaning": "sozinha"}]}, {"l": 3, "title": "Sleep and Screens", "text": "Many of us check our phones just before going to sleep, and some even fall asleep watching videos. Experts say this habit can make it harder to rest well. The light from screens may delay the production of melatonin, a hormone that tells the body it is time to sleep. More importantly, the content itself keeps our brains active: an exciting series or a stressful work email is hardly the best way to relax. Doctors recommend switching off devices at least thirty minutes before bed and keeping the phone out of the bedroom. People who try this often report falling asleep faster and waking up feeling more refreshed.", "questions": [{"q": "What does melatonin do?", "options": ["It tells the body it's time to sleep", "It keeps the brain active", "It protects the eyes"], "answer": 0}, {"q": "Besides light, what else affects our sleep?", "options": ["The content we watch or read", "The size of the screen", "The temperature of the phone"], "answer": 0}, {"q": "What do doctors recommend?", "options": ["Turning devices off 30 minutes before bed", "Watching relaxing videos", "Sleeping with the phone on silent"], "answer": 0}], "glossary": [{"word": "fall asleep", "meaning": "adormecer"}, {"word": "delay", "meaning": "atrasar"}, {"word": "hardly", "meaning": "dificilmente"}, {"word": "switching off", "meaning": "desligar"}, {"word": "refreshed", "meaning": "revigorado"}]}, {"l": 3, "title": "Skills-Based Hiring", "text": "For decades, a university degree was the main ticket to a well-paid office job. Recently, however, a growing number of employers have started to remove degree requirements from their job adverts, focusing instead on what candidates can actually do. Applicants may be asked to complete a practical task, present a portfolio or solve a real problem during the interview. Supporters argue that this approach widens the talent pool and gives a fair chance to people who learned through online courses or on the job. Sceptics, though, note that many companies have changed their adverts without changing how managers actually choose, so in practice a degree still opens many doors.", "questions": [{"q": "What are some employers doing?", "options": ["Removing degree requirements", "Paying for employees' degrees", "Hiring only graduates"], "answer": 0}, {"q": "Supporters say this approach…", "options": ["gives more people a fair chance", "reduces salaries", "makes interviews shorter"], "answer": 0}, {"q": "What do sceptics point out?", "options": ["Hiring decisions often haven't really changed", "Degrees are now useless", "Online courses are too expensive"], "answer": 0}], "glossary": [{"word": "degree", "meaning": "diploma"}, {"word": "requirements", "meaning": "requisitos"}, {"word": "adverts", "meaning": "anúncios"}, {"word": "widens", "meaning": "amplia"}, {"word": "on the job", "meaning": "no trabalho"}, {"word": "sceptics", "meaning": "céticos"}]}, {"l": 4, "title": "Car-Free City Centres", "text": "When a city proposes closing its centre to private cars, the reaction is often fierce. Shop owners fear that customers will stay away, and drivers resent losing what they see as a basic freedom. Yet the experience of cities that have gone ahead tends to confound these predictions. Pedestrianised streets frequently see footfall rise, and many businesses report higher takings once the noise and fumes are gone. That said, success hinges on the details: frequent and affordable public transport, deliveries scheduled outside peak hours, and exemptions for residents with limited mobility. Without such measures, a car-free centre risks becoming an attractive showcase for some and an obstacle course for others.", "questions": [{"q": "How do shop owners usually react at first?", "options": ["They fear losing customers", "They welcome the idea", "They don't care"], "answer": 0}, {"q": "What often happens after streets become pedestrianised?", "options": ["More people walk there and businesses earn more", "Most shops close", "Traffic increases in the centre"], "answer": 0}, {"q": "According to the writer, success depends on…", "options": ["practical measures such as good public transport", "banning deliveries completely", "building more car parks"], "answer": 0}], "glossary": [{"word": "fierce", "meaning": "intensa"}, {"word": "resent", "meaning": "ficar ressentido com"}, {"word": "confound", "meaning": "contrariar"}, {"word": "footfall", "meaning": "movimento de pedestres"}, {"word": "takings", "meaning": "faturamento"}, {"word": "hinges on", "meaning": "depende de"}]}, {"l": 4, "title": "The Case for Boredom", "text": "In an age of constant stimulation, boredom has acquired a bad reputation; most of us reach for our phones at the first hint of it. Yet a growing body of research suggests that boredom may serve a purpose. When the mind is under-stimulated, it tends to wander, and this wandering appears to be closely linked to creative thinking and long-term planning. In one often-cited experiment, participants who first completed a deliberately dull task went on to produce more inventive ideas than those who had not. None of this implies that we should seek out tedium for its own sake, but it does suggest that filling every idle moment may come at a hidden cost.", "questions": [{"q": "How do most people react to boredom today?", "options": ["They reach for their phones", "They go for a walk", "They start planning"], "answer": 0}, {"q": "What happens to the mind when it is under-stimulated?", "options": ["It tends to wander", "It shuts down", "It becomes anxious"], "answer": 0}, {"q": "What did the experiment suggest?", "options": ["A boring task can lead to more creative ideas", "Boring tasks make people less creative", "Phones improve creativity"], "answer": 0}], "glossary": [{"word": "hint", "meaning": "sinal"}, {"word": "wander", "meaning": "divagar"}, {"word": "dull", "meaning": "chato"}, {"word": "tedium", "meaning": "tédio"}, {"word": "idle", "meaning": "ocioso"}, {"word": "hidden cost", "meaning": "custo escondido"}]}], "open": {"Planning a Trip": [{"line": "Describe Marta's travel plans.", "hint": "Descreva o roteiro da Marta.", "k": [["destinos", "lisbon", "madrid", "portugal", "spain", "europe"], ["transporte", "train", "flight", "fly", "plane"], ["economia", "guesthouse", "save", "money", "cheap"]], "ex": "She's going to fly to Lisbon, spend a week there and then take a train to Madrid, staying in guesthouses to save money."}, {"line": "Tell me about a trip you would like to take. Where and why?", "hint": "Fale de uma viagem dos sonhos e o motivo.", "k": [["lugar", "go", "visit", "travel", "trip"], ["motivo", "because", "want", "love", "always", "dream", "since"], ["futuro ou condicional", "would", "will", "going to", "like to", "i'd"]], "ex": "I'd love to visit Japan because I'm fascinated by the culture and the food."}], "Sleep and Screens": [{"line": "Why can screens hurt our sleep? Give two reasons.", "hint": "Explique os dois motivos do texto.", "k": [["luz e melatonina", "light", "melatonin", "hormone"], ["conteúdo que ativa o cérebro", "content", "active", "exciting", "stress", "email", "series", "brain"]], "ex": "The light can delay melatonin, and the content, like an exciting series or a work email, keeps our brains active."}, {"line": "What is your routine before going to bed? Would you change anything?", "hint": "Conte sua rotina e o que mudaria.", "k": [["rotina", "usually", "every night", "before bed", "watch", "read", "check", "scroll"], ["mudança", "would", "should", "change", "try", "stop", "start", "could"]], "ex": "I usually check my phone in bed, so I'd like to try leaving it in the living room and reading instead."}], "Skills-Based Hiring": [{"line": "Explain what skills-based hiring is.", "hint": "Explique o conceito.", "k": [["sem exigir diploma", "degree", "diploma", "university", "requirement"], ["foco em habilidades", "skill", "can do", "task", "portfolio", "practical", "problem"]], "ex": "It means companies don't require a degree; instead they look at what candidates can actually do, for example through a practical task or a portfolio."}, {"line": "Should companies care more about skills or degrees? Why?", "hint": "Dê sua opinião, um motivo e um exemplo.", "k": [["opinião", "think", "believe", "opinion", "should", "agree"], ["motivo", "because", "since", "skill", "experience", "practice", "fair"], ["exemplo", "example", "instance", "such as", "like", "i know", "friend"]], "ex": "I think skills matter more, because a degree doesn't prove you can do the job. For example, a friend of mine learned to code online and is now a great developer."}], "Car-Free City Centres": [{"line": "Summarise the fears about car-free centres and what actually happens.", "hint": "Resuma os medos e o que acontece na prática.", "k": [["os medos", "shop", "customer", "driver", "freedom", "fear"], ["o que acontece", "footfall", "more people", "walk", "rise", "business", "takings", "earn", "sales"]], "ex": "Shop owners fear losing customers and drivers feel they lose freedom, but in practice more people walk there and businesses often earn more."}, {"line": "Would a car-free centre work in your city? What would it need?", "hint": "Opine sobre sua cidade e diga as condições.", "k": [["opinião", "think", "would", "believe", "could", "doubt"], ["sua cidade", "my city", "city", "here", "our", "town", "paulo"], ["condições", "transport", "bus", "metro", "subway", "bike", "delivery", "resident", "need", "safe"]], "ex": "I doubt it would work in my city right now. It would need much better public transport and safe bike lanes."}], "The Case for Boredom": [{"line": "According to the text, what is the hidden cost of filling every idle moment?", "hint": "Explique o custo escondido.", "k": [["criatividade", "creativ", "idea", "inventive"], ["mente que divaga", "wander", "mind", "planning", "plan", "think"], ["ocupar o tempo", "phone", "fill", "stimul", "busy", "scroll"]], "ex": "If we always fill idle moments with our phones, our minds don't wander, and we lose some creative thinking and long-term planning."}, {"line": "When do you usually get your best ideas? Describe the situation.", "hint": "Descreva quando e por quê.", "k": [["situação", "shower", "walk", "driving", "bed", "night", "morning", "commute", "bus", "run", "exercise", "when"], ["explicação", "because", "since", "mind", "relax", "nothing", "free", "quiet"]], "ex": "I usually get my best ideas in the shower or on a walk, because my mind is relaxed and free."}]}, "rp": [{"pt": "Intercâmbio de idiomas", "en": "Language exchange", "turns": [{"line": "Hi! So, how long have you been learning English?", "hint": "Diga há quanto tempo e como você estuda.", "k": [["tempo", "since", "for", "year", "month"], ["como estuda", "app", "class", "course", "series", "podcast", "read", "study", "practise", "practice"]], "ex": "I've been learning for about ten years, mostly with series and podcasts."}, {"line": "What do you find most difficult about English?", "hint": "Cite uma dificuldade e explique.", "k": [["dificuldade", "speak", "listen", "pronunc", "accent", "grammar", "vocabulary", "phrasal", "fast"], ["motivo", "because", "when", "since", "people", "native", "nervous"]], "ex": "Speaking is the hardest part for me, because I get nervous when people talk fast."}, {"line": "That's normal! What's something tourists should know about your city?", "hint": "Recomende algo da sua cidade.", "k": [["recomendação", "should", "must", "recommend", "visit", "try", "go"], ["detalhe", "beach", "food", "museum", "park", "festival", "market", "restaurant", "music", "street", "because"]], "ex": "You should definitely try the street food and visit the beaches early in the morning."}, {"line": "Sounds amazing. Shall we meet again next week to practise?", "hint": "Aceite e combine dia e horário.", "k": [["aceitar", "yes", "sure", "definitely", "love", "great", "good idea", "sounds"], ["quando", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "next", "same time", "evening", "morning", "pm", "am"]], "ex": "Sure, I'd love to. How about next Tuesday at the same time?"}]}, {"pt": "Debate: redes sociais", "en": "Social media debate", "turns": [{"line": "Some people say social media does more harm than good. What's your view?", "hint": "Dê uma posição clara com um motivo.", "k": [["posição", "agree", "disagree", "think", "believe", "view", "opinion", "depends"], ["motivo", "because", "since", "harm", "connect", "addict", "mental", "news"]], "ex": "I think it depends. It helps us stay connected, but it can also be very addictive."}, {"line": "But isn't it true that it helps people stay connected with family and friends?", "hint": "Concorde em parte e contra-argumente (however, but).", "k": [["concordar em parte", "true", "agree", "right", "fair point", "partly", "yes"], ["contra-argumento", "however", "but", "although", "though", "on the other hand", "still"]], "ex": "That's true. However, many people spend hours scrolling instead of actually talking to their friends."}, {"line": "What should governments do about it, if anything?", "hint": "Proponha uma medida concreta.", "k": [["proposta", "should", "could", "need", "must", "would"], ["medida", "law", "rule", "regulat", "limit", "age", "children", "teen", "educat", "school", "algorithm"]], "ex": "I think they should regulate how algorithms work and set stricter age limits for children."}, {"line": "Interesting. To sum up, what's your final position?", "hint": "Resuma sua posição final.", "k": [["resumo", "sum up", "overall", "in short", "conclusion", "all in all", "so"], ["posição", "think", "believe", "should", "useful", "harm", "balance", "moderation"]], "ex": "Overall, I believe social media is useful, but we need better rules and more balance."}]}, {"pt": "Negociar um prazo", "en": "Negotiating a deadline", "turns": [{"line": "We need the report by Wednesday. Is that going to be possible?", "hint": "Diga que é difícil e explique por quê.", "k": [["dificuldade", "difficult", "tight", "hard", "not sure", "afraid", "unfortunately", "can't"], ["motivo", "because", "since", "data", "still", "waiting", "project", "workload", "team"]], "ex": "I'm afraid Wednesday will be difficult, because we're still waiting for the final data."}, {"line": "I see. When do you think you could realistically deliver it?", "hint": "Proponha uma data com uma condição.", "k": [["data", "friday", "monday", "thursday", "next week", "end of", "by"], ["condição", "if", "as long as", "could", "would", "provided"]], "ex": "I could deliver it by Friday, as long as we get the data by tomorrow."}, {"line": "Friday is too late for the board meeting. Is there anything we could cut?", "hint": "Ofereça um meio-termo.", "k": [["proposta", "could", "how about", "what if", "suggest", "maybe", "instead"], ["o que cortar", "summary", "first", "part", "section", "draft", "key", "main", "version"]], "ex": "What if I send a short summary with the key numbers on Wednesday and the full report on Friday?"}, {"line": "That could work. Let's go with that.", "hint": "Confirme e resuma o combinado.", "k": [["confirmar", "great", "perfect", "thank", "deal", "sounds good", "agreed"], ["resumo", "wednesday", "friday", "summary", "report", "send"]], "ex": "Great, so I'll send the summary on Wednesday and the full report on Friday."}]}, {"pt": "Perguntas após apresentação", "en": "Presentation Q&A", "turns": [{"line": "Thank you for the presentation. Could you explain why you chose this approach?", "hint": "Justifique a escolha com um benefício.", "k": [["justificativa", "because", "since", "chose", "decided", "reason", "main"], ["benefício", "faster", "cheaper", "simpler", "efficient", "reduce", "improve", "data", "result", "test"]], "ex": "We chose it mainly because it was simpler to test and reduced the cost of the first version."}, {"line": "What would you do differently if you started again?", "hint": "Use o condicional (would / would have).", "k": [["condicional", "would", "i'd", "if i", "could have", "should have"], ["mudança", "start", "earlier", "more", "test", "involve", "user", "team", "time", "plan"]], "ex": "If I started again, I would involve the users earlier and test more often."}, {"line": "How do you plan to measure success?", "hint": "Cite métricas e um prazo.", "k": [["métricas", "measure", "metric", "number", "percent", "rate", "track", "satisfaction", "sales", "cost"], ["prazo", "month", "week", "quarter", "year", "after", "by", "review"]], "ex": "We'll track the error rate and user satisfaction, and review the results after three months."}, {"line": "Great, thank you. Any final thoughts?", "hint": "Encerre com uma frase forte.", "k": [["encerramento", "thank", "finally", "to conclude", "in short", "overall", "happy", "question"]], "ex": "To conclude, I'm confident this approach will save time, and I'm happy to answer any other questions."}]}], "sent": ["Had I known about the traffic, I would have left much earlier.", "The proposal, which was presented last week, has already been approved.", "Not only did she finish on time, but she also came in under budget.", "I'd appreciate it if you could get back to me by the end of the week.", "It's high time we started taking this problem seriously.", "The results were far better than anyone had expected.", "Despite having little experience, he handled the situation remarkably well.", "We're running out of time, so let's focus on the main points.", "She's widely regarded as one of the best designers in the company.", "If it hadn't been for your help, we wouldn't have made it.", "The longer we wait, the harder it will be to fix.", "I'm not entirely convinced that this is the right approach.", "He came up with an idea that nobody had thought of before.", "Whether we like it or not, technology is changing the way we work.", "They've been considering moving abroad for quite some time.", "Rarely have I seen a team work so well together.", "It turned out that the problem was much simpler than we thought.", "You'd better double-check the figures before you send the report.", "What surprised me most was how friendly everyone was.", "Looking back, I wouldn't change a single thing."], "units": [{"id": "u1", "t": "Rotina e hábitos", "lv": 2, "text": "A Small Change", "rp": "Small talk with a coworker", "focus": "Presente simples para hábitos e presente contínuo para o que acontece agora ou é temporário.", "ex": ["I usually work from home on Fridays.", "I'm working on a new project this month."]}, {"id": "u2", "t": "Experiências no passado", "lv": 2, "text": "A New Neighbour", "rp": "Restaurant", "focus": "Past simple para um momento terminado; present perfect para experiências sem data ou com efeito no presente.", "ex": ["I moved to this flat last year.", "I've never been to Chile."]}, {"id": "u3", "t": "Planos e viagens", "lv": 2, "text": "Planning a Trip", "rp": "At the airport", "focus": "Futuro: going to para planos, will para decisões na hora e previsões, presente contínuo para combinados.", "ex": ["I'm going to visit Lisbon next spring.", "I'm meeting my friends at the airport at nine."]}, {"id": "u4", "t": "Estudo e organização", "lv": 2, "text": "Learning Online", "rp": "Hotel check-in", "focus": "Used to para hábitos do passado e phrasal verbs de rotina: fall behind, give up, turn off.", "ex": ["I used to study at night, but I always fell behind.", "Don't give up: turn off your notifications."]}, {"id": "u5", "t": "Saúde e bem-estar", "lv": 3, "text": "Sleep and Screens", "rp": "At the doctor's", "focus": "Conselhos com should, had better e it's worth + -ing.", "ex": ["You should switch off your phone before bed.", "It's worth trying for a week."]}, {"id": "u6", "t": "Trabalho e produtividade", "lv": 3, "text": "The Four-Day Week", "rp": "Team meeting", "focus": "Comparações: more/less than, as ... as, the more ..., the more ...", "ex": ["Productivity was as high as before.", "The more you rest, the better you work."]}, {"id": "u7", "t": "Carreira", "lv": 3, "text": "Skills-Based Hiring", "rp": "Job interview", "focus": "Voz passiva para falar de processos: is asked to, has been removed, are being tested.", "ex": ["Candidates are asked to complete a task.", "The requirement has been removed."]}, {"id": "u8", "t": "Comportamento", "lv": 3, "text": "Why We Procrastinate", "rp": "Customer support call", "focus": "Conectores de causa e contraste: because of, due to, although, despite, however.", "ex": ["Although I care about it, I keep putting it off.", "Despite the deadline, he delayed the task."]}, {"id": "u9", "t": "Aprender línguas", "lv": 3, "text": "Learning a Language as an Adult", "rp": "Language exchange", "focus": "Present perfect continuous para algo que começou no passado e continua: I've been learning...", "ex": ["I've been learning English for ten years.", "She's been practising every morning."]}, {"id": "u10", "t": "Tecnologia e sociedade", "lv": 4, "text": "The Attention Economy", "rp": "Social media debate", "focus": "Opinião e concessão: While it's true that..., I see your point, but..., On the other hand...", "ex": ["While it's true that apps are useful, they're designed to hook us.", "I see your point, but I don't fully agree."]}, {"id": "u11", "t": "Cidades e negociação", "lv": 4, "text": "Car-Free City Centres", "rp": "Negotiating a deadline", "focus": "Condicionais para negociar: If we..., we could...; as long as; provided that.", "ex": ["If we cut this section, we could finish by Wednesday.", "I can do it, as long as I get the data tomorrow."]}, {"id": "u12", "t": "Argumentação", "lv": 4, "text": "The Case for Boredom", "rp": "Presentation Q&A", "focus": "Ênfase e inversão: Not only..., but also...; What surprised me was...; Rarely have I...", "ex": ["Not only is boredom useful, but it also helps us plan.", "What surprised me was how creative people became."]}]};
+
+BANK.sentences=BANK.sentences.concat(TRAIL.sent);BANK.texts=BANK.texts.concat(TRAIL.texts);
+const KEY='vit-english-v1';
+let S={start:today(),level:'B1',minutes:60,topics:'',days:{},cards:[]};
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j)S=Object.assign(S,j)}catch(e){}
+let db=null,dbReady=false,tts=null,dict=null,saveT=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,800)};
+// shortcut: last device to save wins; fine for one person switching devices, not for two open at once
+const push=()=>{clearTimeout(saveT);if(!db||!dbReady)return;db.doc('app/state').set(JSON.parse(JSON.stringify(S))).then(()=>{$('sync').textContent='Progresso salvo na sua conta: abra em qualquer aparelho.'}).catch(()=>{$('sync').textContent='Não consegui salvar na conta agora. Está salvo neste aparelho.'})};
+let synced=false;
+async function pull(){
+  if(!db)return;
+  try{const snap=await db.doc('app/state').get();
+    if(snap.exists){S=Object.assign(S,snap.data());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}dbReady=true;$('sync').textContent='Progresso sincronizado com a sua conta.';if(!synced){synced=true;LS=pick('lis',BANK.sentences,5)[0];SH=pick('sh',SHB,5)[0];R=pickText();renderL();renderSh();renderR();renderRpList()}renderTrail();fillSettings();renderTop();markPhase();renderCard();renderHist()}
+    else if(!snap.metadata?.fromCache){dbReady=true;push()}
+  }catch(e){$('sync').textContent='Sem conexão com a conta. Progresso salvo neste aparelho.'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else pull()});
+
+const TABS=[['hoje','Hoje'],['trilha','Trilha'],['teste','Teste'],['listening','Listening'],['reading','Reading'],['speaking','Speaking'],['vocab','Vocabulário'],['plano','Plano']];
+$('tabs').innerHTML=TABS.map(([k,n])=>`<a href="#${k}" data-k="${k}">${n}</a>`).join('');
+const route=()=>{const k=(location.hash||'#hoje').slice(1);const v=TABS.some(t=>t[0]===k)?k:'hoje';TABS.forEach(([t])=>$('v-'+t).classList.toggle('hide',t!==v));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.k===v));if(v==='vocab')renderCard()};
+addEventListener('hashchange',route);
+
+const dayRec=()=>S.days[today()]||(S.days[today()]={});
+// each practice action punches today's ticket and counts toward the progress totals
+const mark=k=>{const r=dayRec();r[k]=true;r.n=r.n||{};r.n[k]=(r.n[k]||0)+1;save();renderTop()};
+const monthNo=()=>Math.min(12,Math.max(1,Math.floor(daysBetween(S.start,today())/30.44)+1));
+const streak=()=>{let n=0,d=today();const done=x=>{const r=S.days[x];return r&&Object.values(r).some(Boolean)};if(!done(d))d=addDays(d,-1);while(done(d)){n++;d=addDays(d,-1)}return n};
+const SPLIT={30:[5,10,5,10],60:[10,15,15,15],90:[15,25,25,20]};
+const TASKS=[['voc','Vocabulário','vocab','Revisar os flashcards do dia'],['lis','Listening','listening','Fazer um ditado e ouvir um podcast'],['rea','Reading','reading','Ler um texto e salvar palavras novas'],['spk','Speaking','speaking','Shadowing de 5 frases e uma conversa']];
+
+function renderTop(){
+  const m=monthNo(),p=PHASES[Math.floor((m-1)/3)],r=dayRec();
+  $('tPhase').textContent=`Mês ${m} de 12 · ${p.n}`;
+  $('tSub').textContent=`Nível ${S.level} · ${S.minutes} min por dia`;
+  $('punches').innerHTML=TASKS.map(([k,n])=>`<button class="punch${r[k]?' on':''}" data-p="${k}" aria-pressed="${!!r[k]}" title="${n}">${n.slice(0,3)}</button>`).join('');
+  $('streak').textContent=streak();
+  const D=Object.entries(S.days||{}),tot={lis:0,rea:0,spk:0,voc:0};D.forEach(([,r])=>{for(const k in tot)tot[k]+=(r.n&&r.n[k])||(r[k]?1:0)});
+  const studied=D.filter(([,r])=>TASKS.some(([k])=>r[k])).length,lt=(S.tests||[]).slice(-1)[0];
+  $('prog').innerHTML=[['Dias estudados',studied],['Sequência atual',streak()+' dias'],['Ditados conferidos',tot.lis],['Respostas certas na leitura',tot.rea],['Falas e mensagens',tot.spk],['Revisões de flashcards',tot.voc],['Palavras salvas',S.cards.length],['Último teste',lt?(lt.overall<0?'Abaixo de A1':['A1','A2','B1','B2','C1','C2'][lt.overall])+' em '+lt.date.split('-').reverse().join('/'):'Ainda não fez']].map(([n,v])=>`<div><div class="mut">${n}</div><div style="font-size:22px;font-weight:600">${esc(v)}</div></div>`).join('');
+  $('cal').innerHTML=Array.from({length:28},(_,i)=>{const d=addDays(today(),i-27),r=S.days[d]||{},c=TASKS.filter(([k])=>r[k]).length;return `<div title="${d}: ${c} de 4" style="aspect-ratio:1;border-radius:4px;background:${c?'var(--coral)':'var(--blue2)'};opacity:${c?0.35+c*0.16:1}"></div>`}).join('');
+  const mins=SPLIT[S.minutes]||SPLIT[60];
+  $('tasks').innerHTML=TASKS.map(([k,n,tab,d],i)=>`<div class="task"><input type="checkbox" id="tk-${k}" data-p="${k}" ${r[k]?'checked':''}><div><label for="tk-${k}" style="font-size:16px;color:var(--ink);margin:0"><b>${n}</b> · ${mins[i]} min</label><div class="mut">${d}. <a href="#${tab}">Abrir</a></div></div></div>`).join('')+`<div class="task"><div class="mut">Foco da fase: ${esc(p.g)}</div></div>`;
+}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(!p)return;const k=p.dataset.p,r=dayRec();r[k]=p.type==='checkbox'?p.checked:!r[k];save();renderTop()});
+
+const fillSettings=()=>{$('sLevel').value=S.level;$('sMin').value=String(S.minutes);$('sStart').value=S.start;$('sTopics').value=S.topics};
+['sLevel','sMin','sStart','sTopics'].forEach(id=>$(id).addEventListener('change',()=>{S.level=$('sLevel').value;S.minutes=+$('sMin').value;S.start=$('sStart').value||today();S.topics=$('sTopics').value.trim();save();renderTop();$('saveNote').textContent='Salvo.'}));
+
+$('phases').innerHTML=PHASES.map((p,i)=>`<div class="phase" data-ph="${i}"><b>${p.m}</b><div><h3>${p.n}</h3><p>${p.g}</p><p class="mut"><b>Listening:</b> ${p.l}<br><b>Reading:</b> ${p.r}<br><b>Speaking:</b> ${p.s}<br><b>Marco:</b> ${p.k}</p></div></div>`).join('');
+const markPhase=()=>document.querySelectorAll('.phase').forEach(el=>el.classList.toggle('now',+el.dataset.ph===Math.floor((monthNo()-1)/3)));
+
+/* audio */
+// free voices built into the browser/OS first; the app's voice only if this browser has no English voice
+const enVoices=()=>{try{const v=speechSynthesis.getVoices().filter(x=>/^en[-_]/i.test(x.lang));const score=x=>(/natural|online|neural/i.test(x.name)?2:0)+(/en[-_]us/i.test(x.lang)?1:0);return v.sort((a,b)=>score(b)-score(a))}catch(e){return []}};
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}
+function utter(text,rate,vi=0){const u=new SpeechSynthesisUtterance(text);const v=enVoices();if(v.length)u.voice=v[Math.min(vi,v.length-1)];u.lang=u.voice?u.voice.lang:'en-US';u.rate=rate||1;return u}
+async function say(text,rate){
+  if('speechSynthesis' in window&&enVoices().length){speechSynthesis.cancel();speechSynthesis.speak(utter(text,rate));return}
+  if(tts){try{await tts.speak(text,{language:'en',rate})}catch(e){}return}
+  if('speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(utter(text,rate))}
+}
+const norm=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean);
+function diff(target,got){
+  const a=norm(target),b=norm(got);const L=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  let i=0,j=0,out=[];while(i<a.length){if(j<b.length&&a[i]===b[j]){out.push(`<span class="ok">${esc(a[i])}</span>`);i++;j++}else if(j<b.length&&L[i][j+1]>=L[i+1][j]){out.push(`<span class="bad">${esc(b[j])}</span>`);j++}else{out.push(`<span class="miss">${esc(a[i])}</span>`);i++}}
+  return {html:out.join(' '),pct:a.length?Math.round(L[0][0]/a.length*100):0};
+}
+
+/* listening */
+const doneList=k=>{S.done=S.done||{};return S.done[k]=S.done[k]||[]};
+const isDone=(k,id)=>doneList(k).includes(id);
+const setDone=(k,id)=>{if(!isDone(k,id)){doneList(k).push(id);save()}};
+// undone bank items first; once everything is done the cycle restarts for review
+function pick(k,list,n,skip=[]){let pool=list.filter(s=>!isDone(k,s)&&!skip.includes(s));let note='';if(pool.length<n){S.done[k]=[];save();pool=list.filter(s=>!skip.includes(s));note='Você já fez todas as frases do banco. Elas voltam agora como revisão.'}return [pool.slice(0,n),note]}
+let LS=pick('lis',BANK.sentences,5)[0];
+function renderL(){$('lList').innerHTML=LS.map((s,i)=>`<div class="task" style="display:block"><div class="row"><button data-play="${i}">▶ Frase ${i+1}</button></div><input id="lA${i}" placeholder="Escreva o que ouviu" style="margin-top:8px" autocomplete="off"><div class="row" style="margin-top:8px"><button data-chk="${i}">Conferir</button></div><div id="lR${i}" style="margin-top:8px">${isDone('lis',s)?'<span class="ok">✓ Feito</span>':''}</div></div>`).join('')}
+$('lList').addEventListener('click',e=>{const p=e.target.dataset.play,c=e.target.dataset.chk;if(p!=null)say(LS[p],+$('lRate').value);if(c!=null){const d=diff(LS[c],$('lA'+c).value);$('lR'+c).innerHTML=`<b>${d.pct}%</b> · ${d.html}<div class="mut">Frase: ${esc(LS[c])}</div><span class="ok">✓ Feito</span>`;if(!isDone('lis',LS[c]))mark('lis');setDone('lis',LS[c]);if(LS.every(s=>isDone('lis',s)))completePart('lis');if(LS.every(s=>isDone('lis',s)))$('lInfo').textContent='Todas as frases deste trecho estão feitas. Toque em Novo trecho para continuar.'}});
+$('lNew').onclick=()=>{let note;[LS,note]=pick('lis',BANK.sentences,5,LS);$('lInfo').textContent=note||'Frases novas, sem repetir as que você já fez.';renderL()};
+
+/* reading */
+const levelIdx=()=>['A1','A2','B1','B2','C1'].indexOf(S.level);
+function pickText(skip){const lv=levelIdx();let pool=BANK.texts.filter(t=>!isDone('rea',t.title)&&t.title!==skip);if(!pool.length){S.done.rea=[];save();pool=BANK.texts.filter(t=>t.title!==skip)}return pool.slice().sort((a,b)=>Math.abs(a.l-lv)-Math.abs(b.l-lv))[0]}
+let R=pickText(),rOk=new Set();
+function renderR(){
+  rOk=new Set();$('rTitle').textContent=(R.title||'')+(isDone('rea',R.title)?' ✓':'');
+  $('rText').innerHTML=String(R.text||'').split(/(\s+)/).map(w=>/\S/.test(w)?`<span${hasCard(clean(w))?' class="saved"':''}>${esc(w)}</span>`:w).join('');
+  renderOpen();
+  $('rQs').innerHTML=(R.questions||[]).map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q.q)}</b><div>${(q.options||[]).map((o,k)=>`<button data-q="${i}" data-o="${k}">${esc(o)}</button>`).join('')}</div></div>`).join('');
+}
+$('rQs').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=R.questions[b.dataset.q],ok=+b.dataset.o===+q.answer;b.style.background=ok?'var(--ok)':'var(--bad)';b.style.color='#fff';if(ok&&!rOk.has(b.dataset.q)){rOk.add(b.dataset.q);mark('rea')}if(rOk.size===R.questions.length)completePart('rea');if(rOk.size===R.questions.length&&!isDone('rea',R.title)){setDone('rea',R.title);$('rTitle').textContent=R.title+' ✓';$('rInfo').textContent='Texto concluído. Toque em Novo texto para o próximo.'}});
+const clean=w=>w.replace(/[^A-Za-z'-]/g,'').replace(/^'+|'+$/g,'');
+const hasCard=w=>!!w&&S.cards.some(c=>c.f.toLowerCase()===w.toLowerCase());
+const paintSaved=()=>document.querySelectorAll('#rText span').forEach(s=>s.classList.toggle('saved',hasCard(clean(s.textContent))));
+let wSel=null;
+const closeMenu=()=>{const m=$('wMenu');if(m)m.remove();if(wSel)wSel.classList.remove('sel');wSel=null};
+$('rText').addEventListener('click',e=>{
+  const b=e.target.closest('#wMenu button');
+  if(b){const w=b.dataset.w;
+    if(b.dataset.act==='say'){say(w,0.85);return}
+    if(b.dataset.act==='del'){S.cards=S.cards.filter(c=>c.f.toLowerCase()!==w.toLowerCase());save();renderTop();paintSaved();$('rInfo').textContent=`"${w}" saiu do vocabulário.`;closeMenu();return}
+    if(b.dataset.act==='add'){closeMenu();saveWord(w);return}
+  }
+  if(e.target.tagName!=='SPAN')return;
+  const w=clean(e.target.textContent);if(!w)return;
+  if(wSel===e.target){closeMenu();return}
+  closeMenu();wSel=e.target;wSel.classList.add('sel');
+  const m=document.createElement('div');m.id='wMenu';
+  m.innerHTML=`<button data-act="say" data-w="${esc(w)}">🔊 Ouvir</button>`+(hasCard(w)?`<button data-act="del" data-w="${esc(w)}">Remover do vocabulário</button>`:`<button class="p" data-act="add" data-w="${esc(w)}">Salvar como palavra nova</button>`);
+  m.style.left=Math.min(e.target.offsetLeft,Math.max(0,$('rText').clientWidth-300))+'px';m.style.top=(e.target.offsetTop+e.target.offsetHeight+6)+'px';
+  $('rText').appendChild(m);
+});
+document.addEventListener('click',e=>{if(wSel&&!e.target.closest('#rText'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+async function saveWord(w){
+  // no dictionary lookup: glossary meaning when the text has one, otherwise the sentence it came from
+  const m=(R.glossary||[]).find(g=>String(g.word).toLowerCase()===w.toLowerCase());
+  const sent=(String(R.text).match(/[^.!?]+[.!?]/g)||[]).find(x=>new RegExp('\\b'+w.replace(/[^A-Za-z']/g,'')+'\\b','i').test(x));
+  addCard(w,(m?String(m.meaning)+' · ':'')+'Contexto: '+(sent||'').trim());paintSaved();$('rInfo').textContent=`"${w}" foi para o vocabulário.`;
+}
+$('rNew').onclick=()=>{R=pickText(R.title);$('rInfo').textContent='';renderR()};
+
+/* speaking: shadowing */
+const SHB=BANK.sentences.slice().reverse();
+let SH=pick('sh',SHB,5)[0],micTarget=null;
+function renderSh(){$('shList').innerHTML=SH.map((s,i)=>`<div class="task" style="display:block"><div>${esc(s)}</div><div class="row" style="margin-top:8px"><button data-sp="${i}">▶ Ouvir</button><button class="c" data-rec="${i}">🎙 Repetir</button></div><div id="shR${i}" class="mut" style="margin-top:6px">${isDone('sh',s)?'<span class="ok">✓ Feito</span>':''}</div></div>`).join('')}
+$('shNew').onclick=()=>{SH=pick('sh',SHB,5,SH)[0];renderSh()};
+$('shList').addEventListener('click',e=>{const p=e.target.dataset.sp,r=e.target.dataset.rec;if(p!=null)say(SH[p],.9);if(r!=null)listen({kind:'sh',i:+r})});
+
+/* dictation */
+let heard='';
+function listen(t){
+  if(!dict){const m='O microfone só funciona no Chrome ou no app desktop do Claude. Você pode digitar a frase.';msgFor(t,m);return}
+  if(micTarget){dict.stop().catch(()=>{});return}
+  micTarget=t;heard='';
+  dict.start().catch(err=>{micTarget=null;const m=err&&err.code==='not_granted'?'Microfone recusado. Você pode digitar.':'Não consegui ligar o microfone.';msgFor(t,m)});
+}
+const msgFor=(t,m)=>{if(t.kind==='ans')$('fb-'+t.id).textContent=m;else if(t.kind==='sh')$('shR'+t.i).textContent=m;else if(t.kind==='test')$('tInfo').textContent=m;else $('cInfo').textContent=m};
+function onHeard(text,final){
+  if(!micTarget)return;
+  if(micTarget.kind==='test'){tHeard(text,final);return}
+  if(micTarget.kind==='sh'){const full=(heard+' '+text).trim();if(final)heard=full;const d=diff(SH[micTarget.i],full);$('shR'+micTarget.i).innerHTML=`<b>${d.pct}%</b> · ${d.html}`;if(final){if(!isDone('sh',SH[micTarget.i]))mark('spk');setDone('sh',SH[micTarget.i])}}
+  else if(micTarget.kind==='ans'){const ta=$('ta-'+micTarget.id);if(!ta)return;if(final){heard=(heard+' '+text).trim();ta.value=heard}else ta.value=(heard+' '+text).trim()}
+}
+
+const CONV={"RP": [{"pt": "Entrevista de emprego", "en": "Job interview", "turns": [{"line": "Hi, thanks for coming in. Could you start by telling me a little about yourself?", "hint": "Diga sua área de trabalho e quanto tempo de experiência você tem.", "k": [["sua área", "work", "job", "field", "area", "analys", "develop", "manag", "design", "engineer"], ["tempo de experiência", "year", "experienc", "since", "for"]], "ex": "Sure. I work as a data analyst, and I've been in this field for about five years."}, {"line": "What would you say is your biggest strength?", "hint": "Cite uma qualidade e dê um exemplo.", "k": [["uma qualidade", "strength", "good at", "organiz", "organis", "communicat", "learn", "solv", "detail", "team"], ["um exemplo", "example", "instance", "once", "last", "when"]], "ex": "I'd say I'm good at solving problems. For example, last year I automated a report that used to take two days."}, {"line": "Tell me about a challenge you faced at work and how you dealt with it.", "hint": "Conte o problema no passado, o que você fez e o resultado.", "k": [["o problema", "problem", "challeng", "difficult", "deadline", "issue"], ["o que você fez", "decided", "talked", "created", "organiz", "organis", "asked", "solved", "fixed", "handled", "dealt"], ["o resultado", "result", "finally", "in the end", "succe", "worked", "finished", "delivered"]], "ex": "We had a tight deadline and the data was incomplete. I talked to the team, organised the priorities, and in the end we delivered on time."}, {"line": "Why do you want to work with us?", "hint": "Fale da empresa e do que você quer aprender ou contribuir.", "k": [["a empresa", "company", "team", "product", "you", "your"], ["seu objetivo", "grow", "learn", "contribut", "career", "opportunit", "challeng"]], "ex": "I really like your products, and I think this role would help me grow while I contribute to the team."}]}, {"pt": "Restaurante", "en": "Restaurant", "turns": [{"line": "Good evening! Do you have a reservation?", "hint": "Diga se tem reserva e para quantas pessoas.", "k": [["reserva", "reserv", "booking", "book", "yes", "no"], ["número de pessoas", "two", "three", "four", "people", "table for", "us"]], "ex": "Yes, we have a reservation for two under the name Silva."}, {"line": "Great. Can I get you something to drink while you look at the menu?", "hint": "Peça uma bebida educadamente.", "k": [["pedido educado", "i'd like", "could i", "can i", "i'll have", "please"], ["bebida", "water", "juice", "wine", "beer", "coffee", "soda", "coke", "tea"]], "ex": "Could I have a sparkling water and a glass of red wine, please?"}, {"line": "Are you ready to order, or do you need a few more minutes?", "hint": "Peça um prato e faça uma pergunta sobre ele.", "k": [["pedir o prato", "i'll have", "i'd like", "could i", "can i", "order"], ["pergunta", "is it", "does it", "how", "what", "which", "spicy", "come with", "recommend"]], "ex": "I'll have the salmon, please. Does it come with vegetables?"}, {"line": "How was everything?", "hint": "Dê sua opinião e peça a conta.", "k": [["opinião", "delicious", "great", "good", "amazing", "lovely", "tasty", "nice"], ["a conta", "bill", "check"]], "ex": "It was delicious, thank you. Could we have the bill, please?"}]}, {"pt": "Check-in no hotel", "en": "Hotel check-in", "turns": [{"line": "Good afternoon, welcome to the Grand Hotel. How can I help you?", "hint": "Diga que quer fazer check-in e em que nome está a reserva.", "k": [["check-in", "check", "reserv", "booking", "book"], ["seu nome", "name", "under", "i am", "i'm"]], "ex": "Hi, I'd like to check in. I have a reservation under the name Vitoria Dias."}, {"line": "Thank you. Could I see your passport and a credit card, please?", "hint": "Entregue os documentos educadamente.", "k": [["entregar", "here", "sure", "of course", "there you go"], ["documentos", "passport", "card"]], "ex": "Of course, here's my passport and my card."}, {"line": "You're in room 512. Breakfast is served from 7 to 10. Is there anything else you need?", "hint": "Pergunte sobre o wi-fi ou peça algo.", "k": [["pergunta ou pedido", "could", "can", "is there", "what", "where", "how", "would"], ["wi-fi ou serviço", "wifi", "wi", "password", "towel", "taxi", "late", "checkout", "check out", "restaurant", "gym", "pool"]], "ex": "Yes, could you tell me the wi-fi password? And what time is checkout?"}, {"line": "Checkout is at noon. Enjoy your stay!", "hint": "Agradeça e despeça-se.", "k": [["agradecer", "thank"], ["despedida", "have a", "see you", "good", "bye", "nice"]], "ex": "Thank you very much. Have a nice day!"}]}, {"pt": "No médico", "en": "At the doctor's", "turns": [{"line": "Hello, what seems to be the problem today?", "hint": "Descreva o que você está sentindo.", "k": [["sintoma", "pain", "hurt", "headache", "fever", "cough", "sore", "sick", "ache", "feel"], ["onde ou como", "head", "throat", "stomach", "back", "tired", "dizzy", "chest", "bad"]], "ex": "I've had a bad headache and a sore throat."}, {"line": "How long have you been feeling like this?", "hint": "Diga há quanto tempo (use since ou for).", "k": [["duração", "since", "for", "day", "week", "yesterday", "monday", "morning"], ["tempo verbal", "have been", "i've", "have had", "started", "began"]], "ex": "I've been feeling like this since Monday, so about three days."}, {"line": "Are you taking any medication at the moment?", "hint": "Diga se toma algum remédio.", "k": [["sim ou não", "yes", "no", "not"], ["remédio", "medic", "pill", "paracetamol", "ibuprofen", "anything", "tablet"]], "ex": "No, I'm not taking anything at the moment, just some tea with honey."}, {"line": "Okay. I'll prescribe something for the pain. Do you have any questions?", "hint": "Pergunte como ou quando tomar o remédio.", "k": [["pergunta", "how", "when", "should i", "can i", "do i"], ["como tomar", "take", "times", "day", "food", "meal", "often"]], "ex": "How often should I take it? Should I take it with food?"}]}, {"pt": "Papo com colega", "en": "Small talk with a coworker", "turns": [{"line": "Hey! How was your weekend?", "hint": "Conte como foi e o que você fez (no passado).", "k": [["como foi", "good", "great", "nice", "relaxing", "busy", "fun", "quiet"], ["o que fez", "went", "watched", "visited", "stayed", "had", "saw", "played", "cooked", "met", "spent"]], "ex": "It was great, thanks. I went to the beach with some friends and watched a movie on Sunday."}, {"line": "Nice! Have you seen any good series lately?", "hint": "Fale de uma série e o que achou dela.", "k": [["resposta", "yes", "no", "actually", "haven't", "i've"], ["opinião sobre a série", "watch", "series", "show", "season", "episode", "recommend", "love", "good", "funny", "boring"]], "ex": "Yes, I've been watching a crime series. It's really good, I'd recommend it."}, {"line": "By the way, are you coming to the team lunch on Friday?", "hint": "Responda e dê um motivo ou pergunte os detalhes.", "k": [["resposta", "yes", "sure", "definitely", "no", "unfortunately", "not sure", "maybe", "probably"], ["motivo ou pergunta", "because", "have to", "meeting", "what time", "where", "love to", "wouldn't", "can't"]], "ex": "Definitely! What time is it, and where are we going?"}, {"line": "Twelve thirty at the Italian place. See you there!", "hint": "Confirme e despeça-se.", "k": [["confirmar e despedir", "see you", "great", "perfect", "sounds good", "bye", "cool", "then"]], "ex": "Sounds good, see you there!"}]}, {"pt": "Reunião de status", "en": "Team meeting", "turns": [{"line": "Let's start. Could you give us a quick update on your project?", "hint": "Diga em que pé está e qual é o próximo passo.", "k": [["situação", "finish", "progress", "done", "complet", "working on", "almost", "percent", "on track"], ["próximo passo", "next", "week", "plan", "still", "need", "deadline", "will"]], "ex": "Sure. We've finished the first phase and we're on track. Next week we'll start testing."}, {"line": "Are there any risks or blockers we should know about?", "hint": "Cite um risco ou bloqueio.", "k": [["resposta", "yes", "no", "one", "main", "there is", "there's"], ["o risco", "risk", "delay", "block", "depend", "data", "budget", "access", "waiting", "late"]], "ex": "There's one risk: we're still waiting for access to the data, which could delay us."}, {"line": "What do you need from the team to solve that?", "hint": "Peça uma ajuda específica.", "k": [["pedido", "need", "would", "could", "help", "support", "if"], ["o que precisa", "access", "approv", "meeting", "decision", "someone", "person", "time", "budget"]], "ex": "It would help if someone from IT could approve our access by Thursday."}, {"line": "Okay, I'll follow up on that. Anything else?", "hint": "Encerre agradecendo.", "k": [["encerrar", "no", "that's all", "all", "thank", "nothing"]], "ex": "No, that's all from me. Thanks, everyone."}]}, {"pt": "No aeroporto", "en": "At the airport", "turns": [{"line": "Good morning. Where are you flying to today?", "hint": "Diga para onde você vai.", "k": [["destino", "to", "london", "york", "lisbon", "paris", "fly", "going", "flying", "travel"]], "ex": "Good morning. I'm flying to Lisbon."}, {"line": "Do you have any bags to check in?", "hint": "Diga quantas malas vai despachar.", "k": [["resposta", "yes", "no", "just", "only", "one", "two"], ["bagagem", "bag", "suitcase", "luggage", "carry", "hand"]], "ex": "Yes, just one suitcase. I'll keep this backpack as hand luggage."}, {"line": "Would you prefer a window or an aisle seat?", "hint": "Escolha o assento e diga por quê.", "k": [["escolha", "window", "aisle", "prefer", "i'd", "rather"], ["motivo", "please", "because", "sleep", "view", "legs", "stretch", "bathroom", "toilet"]], "ex": "A window seat, please. I like to see the view."}, {"line": "Here's your boarding pass. Boarding starts at gate 14 at 9:40.", "hint": "Agradeça, confirme e pergunte algo.", "k": [["confirmar", "thank", "gate", "14", "fourteen", "great"], ["pergunta", "where", "how", "is it", "long", "far", "delay", "time"]], "ex": "Thank you. Gate 14 at 9:40. How do I get to the gate?"}]}, {"pt": "Suporte por telefone", "en": "Customer support call", "turns": [{"line": "Thank you for calling. How can I help you today?", "hint": "Explique o problema.", "k": [["o problema", "problem", "issue", "not working", "work", "broke", "charge", "wrong", "internet", "order", "arrived"], ["contexto", "since", "yesterday", "my", "account", "bought", "last"]], "ex": "Hi, my internet hasn't been working since yesterday evening."}, {"line": "I'm sorry to hear that. Could you give me your account number or email?", "hint": "Informe um dado (pode inventar).", "k": [["informar", "sure", "yes", "my", "number", "email", "address", "it's", "is"]], "ex": "Sure, my account number is 4 5 8 2 1."}, {"line": "Thanks. Have you tried restarting the router?", "hint": "Diga o que você já tentou.", "k": [["resposta", "yes", "no", "haven't", "already", "twice", "tried"], ["detalhe", "restart", "router", "still", "didn't", "but", "turn", "off"]], "ex": "Yes, I've already restarted it twice, but it still doesn't work."}, {"line": "Okay, I'll send a technician. Is tomorrow morning okay for you?", "hint": "Confirme ou sugira outro horário.", "k": [["disponibilidade", "yes", "tomorrow", "morning", "afternoon", "fine", "perfect", "can't", "better", "would"], ["agradecer ou ajustar", "thank", "after", "before", "time", "could"]], "ex": "Tomorrow morning is fine. Could it be after nine? Thank you!"}]}], "OPEN": {"A Small Change": [{"line": "Explain in your own words how Ana organised her study time.", "hint": "Explique a rotina de estudo da Ana.", "k": [["pouco tempo", "twenty", "minutes", "short", "little time"], ["manhã: podcast", "podcast", "morning", "listen", "breakfast"], ["noite: leitura", "read", "book", "night", "pages"]], "ex": "She studied only twenty minutes a day: she listened to a podcast in the morning and read an easy book at night."}, {"line": "What is the main message of the text? Do you agree?", "hint": "Diga a mensagem principal e sua opinião.", "k": [["mensagem", "small", "step", "little", "consisten", "every day", "habit"], ["sua opinião", "agree", "think", "believe", "opinion", "because", "true"]], "ex": "The message is that small steps every day can take you far. I agree, because consistency matters more than intensity."}], "Learning Online": [{"line": "What went wrong at first, and why?", "hint": "Explique o que deu errado e por quê.", "k": [["plano à noite", "evening", "after work", "night"], ["cansaço e atraso", "tired", "behind"]], "ex": "He planned to study in the evenings, but he was too tired after work, so he fell behind."}, {"line": "Describe the three changes Lucas made.", "hint": "Descreva as três mudanças.", "k": [["estudar de manhã", "morning", "before breakfast", "thirty"], ["notificações", "notification", "phone"], ["grupo", "group", "students", "share"]], "ex": "He studied in the morning before breakfast, turned off phone notifications, and joined a group of students."}], "A New Neighbour": [{"line": "How did the writer become friends with the new family?", "hint": "Conte como a amizade começou.", "k": [["o gato", "cat"], ["a sacada", "balcony"], ["conversa ou jantar", "chat", "talk", "dinner", "conversation"]], "ex": "Their cat climbed onto the writer's balcony, they started chatting while getting it back, and later had dinner together."}, {"line": "Have you ever made a friend in an unexpected way? Tell the story.", "hint": "Conte uma história sua, no passado.", "k": [["verbos no passado", "met", "was", "were", "had", "went", "started", "became"], ["conectores", "because", "when", "while", "after", "then"], ["amizade", "friend", "together", "still"]], "ex": "Yes, I met one of my best friends when we were stuck in a long queue. We started talking and became friends."}], "The Four-Day Week": [{"line": "Summarise the results of the trials.", "hint": "Resuma os resultados dos testes.", "k": [["produtividade", "productiv"], ["igual ou melhor", "same", "level", "rose", "increas", "improv", "higher"], ["faltas e demissões", "sick", "resign", "quit", "leave"]], "ex": "Productivity stayed the same or improved, and workers took fewer sick days and were less likely to resign."}, {"line": "Why might the four-day week not work everywhere? Give your opinion.", "hint": "Explique os limites e dê sua opinião.", "k": [["setores", "hospital", "school", "factor", "office"], ["razão", "compress", "fewer days", "cannot", "can't", "shift", "patients"], ["opinião", "think", "believe", "opinion", "agree", "would"]], "ex": "Hospitals and schools can't easily compress their work into fewer days. I think it works better for office jobs."}], "Why We Procrastinate": [{"line": "According to the text, what is procrastination really about?", "hint": "Explique a ideia central do texto.", "k": [["emoções", "emotion", "feel", "anxious", "bored", "insecure"], ["alívio imediato", "relief", "immediate", "short-term"]], "ex": "It's about managing emotions: we delay tasks that make us anxious or bored because it gives us immediate relief."}, {"line": "Which strategy from the text would you use, and how?", "hint": "Escolha uma estratégia e diga como aplicaria.", "k": [["estratégia", "small", "first step", "kind", "open", "sentence"], ["como aplicaria", "i would", "i will", "i'd", "my", "when i", "example"]], "ex": "I would make the first step very small, for example just opening my notes for five minutes."}], "Learning a Language as an Adult": [{"line": "What advantages do children and adults each have?", "hint": "Compare crianças e adultos.", "k": [["crianças: sotaque", "child", "accent", "native"], ["adultos: gramática e estratégias", "adult", "grammar", "strateg", "faster"]], "ex": "Children find it easier to get a native-like accent, while adults learn faster at first because they understand grammar and use strategies."}, {"line": "How could you increase your exposure to English this month?", "hint": "Faça um plano seu, com frequência.", "k": [["atividade", "watch", "listen", "read", "podcast", "series", "music", "talk", "speak", "book"], ["frequência ou plano", "every", "day", "week", "minutes", "hour", "plan", "will", "going to"]], "ex": "I'm going to listen to a podcast every day on my way to work and watch series in English at night."}], "The Attention Economy": [{"line": "Explain how free apps make money.", "hint": "Explique o modelo de negócio.", "k": [["atenção", "attention", "time", "engag"], ["anunciantes", "advertis", "ads", "sell"]], "ex": "They capture our attention and sell it to advertisers."}, {"line": "Do you agree that self-control is not enough? Why?", "hint": "Dê sua opinião, um motivo e uma solução.", "k": [["opinião", "agree", "disagree", "think", "believe"], ["motivo", "because", "design", "specialist", "team", "hook", "addict", "notification", "scroll"], ["solução", "limit", "turn off", "rule", "law", "regulat", "delete", "less"]], "ex": "I agree, because the apps are designed by specialists to keep us hooked. I think we also need rules, like limits on notifications."}]}};
+
+/* spoken answers, checked by key ideas (no AI) */
+const ANS={};
+// a key idea counts when any of its alternatives appears; 4+ letter words also match longer forms (organis -> organised)
+const hasAlt=(ws,alt)=>norm(alt).every(x=>ws.some(w=>w===x||(x.length>=4&&w.startsWith(x))));
+function scoreAns(k,text){const ws=norm(text);return k.map(([label,...alts])=>({label,hit:alts.some(a=>hasAlt(ws,a))}))}
+function ansBox(id,item,onPass){ANS[id]={item,onPass};return `<div class="ans"><textarea id="ta-${id}" placeholder="Responda falando (🎙) ou digitando"></textarea><div class="row" style="margin-top:8px"><button class="c" data-mic="${id}">🎙 Falar</button><button class="p" data-check="${id}">Conferir</button><button data-model="${id}">▶ Resposta modelo</button></div><div id="fb-${id}" style="margin-top:8px"></div></div>`}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-mic],[data-check],[data-model]');if(!t)return;
+  if(t.dataset.mic){listen({kind:'ans',id:t.dataset.mic});return}
+  if(t.dataset.model){const a=ANS[t.dataset.model];say(a.item.ex,.95);$('fb-'+t.dataset.model).insertAdjacentHTML('beforeend',`<div class="fix">Modelo: ${esc(a.item.ex)}</div>`);return}
+  const id=t.dataset.check,a=ANS[id];if(micTarget)dict.stop().catch(()=>{});
+  const text=$('ta-'+id).value.trim(),n=norm(text).length;
+  if(n<4){$('fb-'+id).innerHTML='<span class="miss">Responda com uma frase completa, de pelo menos 4 palavras.</span>';return}
+  const r=scoreAns(a.item.k,text),got=r.filter(x=>x.hit).length,pct=Math.round(got/r.length*100),ok=pct>=60;
+  $('fb-'+id).innerHTML=`<b class="${ok?'hit':'nohit'}">${ok?'Boa resposta!':'Quase lá.'} Você cobriu ${got} de ${r.length} pontos.</b><div>${r.map(x=>`<span class="${x.hit?'hit':'nohit'}">${x.hit?'✓':'✗'} ${esc(x.label)}</span>`).join(' · ')}</div>${n<8?'<div class="fix">Dica: tente responder com mais detalhes.</div>':''}<div class="fix">Modelo: ${esc(a.item.ex)}</div>`;
+  if(a.onPass)a.onPass(ok);
+});
+/* guided role-plays */
+let RPi=null,RPt=0;
+function renderRpList(){$('rpList').innerHTML=CONV.RP.map((r,i)=>`<button data-rp="${i}" class="${RPi===i?'p':''}">${isDone('rp',r.en)?'✓ ':''}${esc(r.pt)}</button>`).join('')}
+function renderRp(){
+  if(RPi==null){$('rpBox').innerHTML='<p class="mut">Toque numa situação acima para começar.</p>';return}
+  const r=CONV.RP[RPi];
+  if(RPt>=r.turns.length){$('rpBox').innerHTML=`<h3>Conversa concluída ✓</h3><p>Você completou "${esc(r.pt)}". Repita em outro dia sem olhar o texto, ou escolha outra situação.</p><button data-rpre="1">Fazer de novo</button>`;return}
+  const tn=r.turns[RPt],id='rp'+RPi+'_'+RPt;
+  $('rpBox').innerHTML=`<div class="row" style="justify-content:space-between"><b>${esc(r.pt)} · ${esc(r.en)}</b><span class="mut">Fala ${RPt+1} de ${r.turns.length}</span></div>
+  <div class="bubble"><div class="row"><button data-rpsay="1">▶ Ouvir de novo</button><button data-rpshow="1">Mostrar texto</button></div><div id="rpLine" class="hide" style="margin-top:8px">${esc(tn.line)}</div></div>
+  <p><b>Sua vez:</b> ${esc(tn.hint)}</p>${ansBox(id,tn,()=>{})}<div class="row" style="margin-top:10px"><button class="p" data-rpnext="1">Próxima fala →</button></div>`;
+  say(tn.line,.95);
+}
+$('rpList').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;RPi=+b.dataset.rp;RPt=0;renderRpList();renderRp()});
+$('rpBox').addEventListener('click',e=>{const t=e.target;const r=RPi!=null&&CONV.RP[RPi];
+  if(t.dataset.rpsay)say(r.turns[RPt].line,.95);
+  if(t.dataset.rpshow)$('rpLine').classList.toggle('hide');
+  if(t.dataset.rpnext){mark('spk');RPt++;if(RPt>=r.turns.length){setDone('rp',r.en);renderRpList();completePart('spk')}renderRp()}
+  if(t.dataset.rpre){RPt=0;renderRp()}});
+function renderOpen(){const qs=CONV.OPEN[R.title]||[];$('rOpen').innerHTML=qs.length?'<h3 style="margin-top:24px">Responda falando</h3><p class="mut">Explique com suas palavras. O app confere se você cobriu as ideias principais do texto.</p>'+qs.map((q,i)=>`<div class="task" style="display:block"><b>${esc(q.line)}</b><div class="mut">${esc(q.hint)}</div>${ansBox('ro'+i,q,ok=>{if(ok)mark('rea')})}</div>`).join(''):''}
+
+/* vocab: Leitner spaced repetition */
+const GAP=[0,1,3,7,14,30,60,120];
+function addCard(f,b){if(!f)return;if(S.cards.some(c=>c.f.toLowerCase()===f.toLowerCase()))return;S.cards.push({id:Date.now()+''+Math.random().toString(36).slice(2,6),f,b,box:0,due:today()});save();renderTop()}
+let showBack=false;
+function renderCard(){
+  const due=S.cards.filter(c=>c.due<=today());
+  $('vInfo').textContent=`${due.length} para revisar hoje · ${S.cards.length} palavras no total`;
+  if(!due.length){$('flash').innerHTML=S.cards.length?'<div class="f">Tudo revisado</div><p class="mut">Volte amanhã. Adicione palavras pela leitura ou abaixo.</p>':'<p class="mut">Nenhuma palavra ainda. Toque em palavras na aba Reading ou adicione abaixo.</p>';$('vBtns').innerHTML='';return}
+  const c=due[0];
+  $('flash').innerHTML=`<div class="f">${esc(c.f)}</div>${showBack?`<p style="font-size:18px">${esc(c.b)}</p>`:''}`;
+  $('vBtns').innerHTML=showBack?`<button data-g="0">Errei</button><button class="p" data-g="1">Lembrei</button><button data-g="2">Fácil</button>`:`<button data-say="1">▶ Ouvir</button><button class="p" data-show="1">Mostrar resposta</button>`;
+  $('vBtns').dataset.id=c.id;
+}
+$('vBtns').addEventListener('click',e=>{const t=e.target,c=S.cards.find(x=>x.id===$('vBtns').dataset.id);if(!c)return;if(t.dataset.say)say(c.f,.9);if(t.dataset.show){showBack=true;renderCard()}if(t.dataset.g!=null){const g=+t.dataset.g;c.box=g===0?0:Math.min(GAP.length-1,c.box+g);c.due=addDays(today(),g===0?0:GAP[c.box]);if(g===0){S.cards.splice(S.cards.indexOf(c),1);S.cards.push(c)}showBack=false;mark('voc');renderCard()}});
+$('vAdd').onclick=()=>{addCard($('vF').value.trim(),$('vB').value.trim());$('vF').value='';$('vB').value='';renderCard()};
+
+/* placement test */
+const LV=['A1','A2','B1','B2','C1','C2'];
+// [level index, question, options, correct index]
+const UOE=[
+ [0,'She ___ a teacher.',['am','is','are'],1],[0,'I ___ coffee every morning.',['drink','drinks','drinking'],0],[0,'There ___ two books on the table.',['is','are','be'],1],[0,'___ you like pizza?',['Do','Does','Are'],0],[0,'My brother is ___ than me.',['tall','taller','tallest'],1],
+ [1,'I ___ to the cinema last night.',['go','went','have gone'],1],[1,'We ___ dinner when the phone rang.',['had','were having','have'],1],[1,'Have you ever ___ to London?',['went','been','go'],1],[1,'You ___ wear a seatbelt. It is the law.',['must','might','can'],0],[1,'How ___ money do you have?',['many','much','lot'],1],
+ [2,'If it rains tomorrow, we ___ at home.',['stay','will stay','would stay'],1],[2,"I've lived here ___ 2015.",['for','since','from'],1],[2,'The book ___ by millions of people.',['has read','has been read','is reading'],1],[2,'She asked me where I ___.',['live','lived','do live'],1],[2,"I'm not used to ___ so early.",['get up','getting up','got up'],1],
+ [3,'If I ___ about the problem, I would have helped.',['knew','had known','have known'],1],[3,'By next June, she ___ here for ten years.',['will work','will have been working','works'],1],[3,"I'd rather you ___ smoke in here.",["don't","didn't","won't"],1],[3,'He denied ___ the money.',['to take','taking','take'],1],[3,'The meeting was ___ off because the manager was ill.',['called','put','taken'],0],
+ [4,'___ had I arrived than the phone rang.',['Hardly','No sooner','Scarcely'],1],[4,"It's high time we ___ a decision.",['make','made','will make'],1],[4,"Her argument doesn't ___ water.",['hold','keep','carry'],0],[4,'___ the bad weather, the event went ahead.',['Despite','Although','However'],0],[4,'The new policy is likely to ___ widespread criticism.',['draw','make','do'],0],
+ [5,'Little ___ that the decision would change everything.',['she knew','did she know','she did know'],1],[5,"The minister's remarks were seen as ___ to an admission of guilt.",['tantamount','paramount','predominant'],0],[5,'Had it not been for her help, the project ___.',['would fail','would have failed','had failed'],1],[5,'He was ___ to admit he had been wrong.',['loath','loathe','loathing'],0],[5,'The report glosses ___ the most serious issues.',['over','up','through'],0]];
+const RD=[
+ {l:1,t:"Hi Sam, I'm writing from Lisbon! The weather is hot and sunny, so we go to the beach every afternoon. Yesterday we visited an old castle on a hill. The view was amazing, but walking up was very tiring. Tomorrow we're taking a train to Porto. We're coming home on Sunday. See you soon! Maria",
+  q:[['Where is Maria now?',['In Lisbon','In Porto','At home'],0],['What was difficult yesterday?',['Walking up the hill','Finding the castle','The rainy weather'],0],['When is she going home?',['On Sunday','Tomorrow','Next week'],0]]},
+ {l:2,t:"From next month, employees will be allowed to work from home two days a week. Before choosing your days, please speak to your team leader, as at least half of each team must be in the office on any given day. Laptops will be provided for anyone who does not have one, but staff are responsible for their own internet connection. The company will review the scheme after six months and decide whether to continue it.",
+  q:[['What must staff do before choosing their days?',['Talk to their team leader','Buy a laptop','Fill in an online form'],0],['Who pays for the internet connection at home?',['The employee','The company','The team leader'],0],['What will happen after six months?',['The scheme will be evaluated','Everyone will work from home','Laptops will be returned'],0]]},
+ {l:3,t:"For decades, sleep was regarded as a passive state in which the brain simply switched off. Research over the past twenty years has overturned that assumption. During deep sleep, the brain appears to replay experiences from the day, strengthening some connections and weakening others. This process, researchers argue, helps explain why students who sleep after studying tend to outperform those who stay up all night, even when the latter spend more hours with their books. However, scientists caution that most studies have involved small groups, and the precise mechanisms remain disputed.",
+  q:[['What did people use to believe about sleep?',['The brain was inactive during sleep','Sleep damaged memory','Students needed less sleep'],0],['According to the text, students who stay up all night…',['may do worse despite studying longer','always fail their exams','study fewer hours'],0],["What is the writer's attitude to the research?",['Promising but not conclusive','Completely proven','Unreliable and useless'],0]]},
+ {l:4,t:"Few urban interventions have proved as divisive as the removal of inner-city motorways. Opponents warned that traffic would simply spill onto neighbouring streets, paralysing the surrounding districts. Yet in several cities that have taken the plunge, the predicted gridlock never materialised, a phenomenon transport planners call 'traffic evaporation'. Drivers, it turns out, adapt: they change routes, travel times or modes, and some journeys are not made at all. This is not to suggest that demolition is a panacea. Where public transport is inadequate, the burden of adjustment falls disproportionately on those with the fewest alternatives, a consideration that enthusiasts are sometimes too quick to dismiss.",
+  q:[["'Traffic evaporation' refers to…",['less traffic because drivers change their behaviour','pollution decreasing in city centres','roads being rebuilt elsewhere'],0],["'Taken the plunge' suggests that these cities…",['made a bold decision','suffered serious floods','reversed an earlier decision'],0],['The writer implies that supporters of motorway removal…',['may underestimate the impact on vulnerable people','ignore traffic data','secretly prefer cars'],0]]}];
+const LI=[
+ {l:1,s:[{t:"Hi, this is Doctor Lewis's office calling for Anna Silva. Your appointment on Thursday at ten has been moved to Friday at eleven thirty, because the doctor is away on Thursday. If this time is not good for you, please call us back on five five five, zero one nine two. Thank you."}],
+  q:[['When is the new appointment?',['Friday at 11:30','Thursday at 10:00','Friday at 10:00'],0],['Why was it changed?',['The doctor is away','Anna asked to change it','The office is closed'],0],['What should Anna do if the time is not good?',['Call the office back','Come on Thursday','Send an email'],0]]},
+ {l:2,s:[{t:'Are you still going to the concert on Saturday?',v:'airy'},{t:"I was, but I've got to work that day. My manager asked me to cover for a colleague.",v:'rounded'},{t:'Oh no. Can you sell your ticket?',v:'airy'},{t:"I've already offered it to my sister, but she's not sure yet. She'll let me know tonight.",v:'rounded'},{t:"Well, if she doesn't want it, I know someone who would.",v:'airy'},{t:"Great, I'll text you later then.",v:'rounded'}],
+  q:[["Why can't the man go to the concert?",['He has to work','He is ill','He lost the ticket'],0],['Who has the first chance to get the ticket?',['His sister','The woman','His manager'],0],['What will he do later?',['Send the woman a message','Call his manager','Buy another ticket'],0]]},
+ {l:3,s:[{t:"Good morning. Commuters heading into the city centre should expect significant delays this morning. A signal failure just outside Central Station means that trains on the northern line are running roughly every twenty minutes instead of the usual five. Engineers are on site, and the operator expects a normal service to resume by midday, although it has stressed that this is only an estimate. In the meantime, tickets will be accepted on local buses at no extra cost. Passengers are advised to allow plenty of extra time, or to postpone non-essential journeys until the afternoon."}],
+  q:[['What caused the delays?',['A signal failure','A strike','Bad weather'],0],['How certain is the operator about the midday restart?',["It's only an estimate",'It is guaranteed','Service has already restarted'],0],['What is offered to passengers?',['Using local buses at no extra cost','A full refund','Free taxis'],0]]},
+ {l:4,r:1.05,s:[{t:"When we talk about productivity, there's an assumption that more hours inevitably translate into more output. The evidence, frankly, doesn't bear that out. A number of studies on knowledge workers suggest that beyond around fifty hours a week, output per hour drops so sharply that the additional time contributes very little, and in some cases the errors introduced actually cancel out the gains. Now, I'm not suggesting that we should all work twenty-hour weeks; the relationship is far from linear, and it varies enormously by task. But it does call into question the culture of long hours as a proxy for commitment."}],
+  q:[["What is the speaker's main point?",["Long hours don't reliably increase output",'Everyone should work twenty-hour weeks','Productivity cannot be measured'],0],['According to the studies, what happens beyond about fifty hours a week?',['Output per hour falls sharply','Workers quit their jobs','Errors disappear'],0],['How does the speaker see the long-hours culture?',['As a questionable sign of commitment','As essential for success','As irrelevant to productivity'],0]]}];
+const SPK=['Introduce yourself: talk about your work or studies, your daily routine and what you do in your free time.','Describe a memorable trip or experience. What happened, how did you feel, and what did you learn from it?','Some people say that remote work will eventually replace offices. Do you agree? Give your opinion with reasons and examples.'];
+const shuf=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let T=null;
+const STEPS=[...UOE.map((_,i)=>({k:'u',i})),...RD.map((_,i)=>({k:'r',i})),...LI.map((_,i)=>({k:'l',i})),...SPK.map((_,i)=>({k:'s',i}))];
+const PART={u:'1. Gramática e vocabulário',r:'2. Reading',l:'3. Listening',s:'4. Speaking'};
+const optBtns=(name,opts)=>{const o=shuf(opts.length);return o.map(k=>`<button data-a="${name}" data-v="${k}">${esc(opts[k])}</button>`).join('')+`<button data-a="${name}" data-v="-1" class="mut">Não sei</button>`};
+const qBlock=(qs,pre)=>qs.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q[0])}</b><div>${optBtns(pre+i,q[1])}</div></div>`).join('');
+function tShow(){
+  const st=STEPS[T.n];$('tPart').textContent=PART[st.k];$('tCount').textContent=`${T.n+1} de ${STEPS.length}`;$('tBar').style.width=(T.n/STEPS.length*100)+'%';$('tInfo').textContent='';$('tNext').disabled=true;T.cur={};
+  if(st.k==='u'){const q=UOE[st.i];$('tBody').innerHTML=`<p style="font-size:20px">${esc(q[1])}</p><div class="q">${optBtns('u',q[2])}</div>`}
+  if(st.k==='r'){const r=RD[st.i];$('tBody').innerHTML=`<div class="reading" style="margin-bottom:12px">${esc(r.t)}</div>${qBlock(r.q,'q')}`}
+  if(st.k==='l'){T.plays=0;$('tBody').innerHTML=`<p class="mut">Leia as perguntas, depois ouça. O áudio toca no máximo 2 vezes.</p><button class="c" id="tPlay">▶ Ouvir (2 restantes)</button>${qBlock(LI[st.i].q,'q')}`}
+  if(st.k==='s'){T.said='';T.t0=0;T.secs=0;$('tBody').innerHTML=`<p style="font-size:18px">${esc(SPK[st.i])}</p><p class="mut">Pense por 30 segundos e fale de 1 a 2 minutos. O texto abaixo é só a transcrição, não dá para editar.</p><div class="row"><button class="c" id="tMic">🎙 Gravar</button><button id="tSkip">Pular esta fala</button></div><div id="tSaid" class="card" style="margin-top:12px;min-height:80px;background:var(--bg)"></div>`;if(!dict)$('tInfo').textContent='O microfone só funciona no Chrome ou no app desktop do Claude. Sem ele, pule e a fala fica sem nota.'}
+}
+$('tBody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');const st=STEPS[T.n];
+  if(e.target.id==='tPlay'){if(T.plays>=2)return;T.plays++;e.target.textContent=`▶ Ouvir (${2-T.plays} restantes)`;if(T.plays>=2)e.target.disabled=true;sayLines(LI[st.i].s,LI[st.i].r||1);return}
+  if(e.target.id==='tMic'){const was=!!micTarget;listen({kind:'test'});if(!was&&micTarget){T.t0=Date.now();e.target.textContent='■ Parar'}return}
+  if(e.target.id==='tSkip'){T.ans[T.n]={skip:true};tNextStep();return}
+  if(!b)return;
+  if(st.k==='u'){T.ans[T.n]=+b.dataset.v===UOE[st.i][3];tNextStep();return}
+  b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('p'));b.classList.add('p');T.cur[b.dataset.a]=+b.dataset.v;
+  if(Object.keys(T.cur).length===3)$('tNext').disabled=false;
+});
+function tHeard(text,final){const full=(T.said+' '+text).trim();if(final)T.said=full;$('tSaid').textContent=full;if(norm(T.said).length>=10)$('tNext').disabled=false}
+function tMicIdle(){if(T&&T.t0){T.secs+=(Date.now()-T.t0)/1000;T.t0=0}const m=$('tMic');if(m)m.textContent='🎙 Continuar gravando'}
+$('tNext').onclick=()=>{const st=STEPS[T.n];
+  if(st.k==='r'||st.k==='l'){const qs=(st.k==='r'?RD:LI)[st.i].q;T.ans[T.n]=qs.filter((q,i)=>T.cur['q'+i]===q[2]).length}
+  if(st.k==='s'){if(micTarget)dict.stop().catch(()=>{});tMicIdle();T.ans[T.n]={text:T.said,secs:Math.round(T.secs)}}
+  tNextStep()};
+function tNextStep(){T.n++;if(T.n<STEPS.length)tShow();else tFinish()}
+function sayLines(lines,rate){
+  if('speechSynthesis' in window&&enVoices().length){speechSynthesis.cancel();lines.forEach(l=>speechSynthesis.speak(utter(l.t,rate,l.v==='rounded'?1:0)));return}
+  if(tts){tts.speak(lines.map(l=>({text:l.t,voice:l.v,language:'en'})),{rate}).catch(()=>{});return}
+}
+// spoken level from fixed criteria (no AI): how much was said, pace, and range of linking words and structures
+const LINKS=['because','so','but','however','although','though','while','when','since','if','unless','which','who','whose','whereas','therefore','moreover','despite','instead','actually','for example','on the other hand','in my opinion','as a result','even though'];
+const STRUCT=[/\b(have|has|had)\s+(been|\w+ed|done|made|seen|gone|taken|had)\b/,/\b(would|could|might|should)\b/,/\bif\b/,/\b(was|were)\s+\w+ing\b/,/\bwill\b|\bgoing to\b/,/\b(which|who|whose)\b/,/\b(been|being)\s+\w+ed\b/,/\b\w+(ed)\b/];
+function rateSpeech(talks){
+  const words=talks.reduce((a,t)=>a+norm(t.text).length,0),secs=talks.reduce((a,t)=>a+(t.secs||0),0),all=talks.map(t=>' '+norm(t.text).join(' ')+' ').join(' ');
+  const avg=words/talks.length,wpm=secs>5?Math.round(words/(secs/60)):null;
+  const links=LINKS.filter(l=>all.includes(' '+l+' ')).length,structs=STRUCT.filter(r=>r.test(all)).length;
+  const band=(v,cuts)=>cuts.filter(c=>v>=c).length; // 0..4 = A1..C1
+  const parts=[band(avg,[25,50,90,140]),band(links+structs,[3,6,9,12])];if(wpm!=null)parts.push(band(wpm,[60,85,110,135]));
+  const level=Math.floor(parts.reduce((a,b)=>a+b,0)/parts.length);
+  return {level,words,avg:Math.round(avg),wpm,links,structs};
+}
+// highest level passed with every level below also passed; base = level index assumed if the first one fails
+const ladder=(scores,need,first,base)=>{let r=base;for(let i=0;i<scores.length;i++){if(scores[i]>=need)r=first+i;else break}return r};
+async function tFinish(){
+  $('tRun').classList.add('hide');const R=$('tRes');R.classList.remove('hide');R.innerHTML='<h2>Calculando seu nível…</h2>';
+  const by=k=>STEPS.map((s,n)=>[s,T.ans[n]]).filter(([s])=>s.k===k);
+  const uPer=LV.map((_,l)=>by('u').filter(([s,a])=>UOE[s.i][0]===l&&a===true).length);
+  const rPer=by('r').map(([,a])=>a),lPer=by('l').map(([,a])=>a);
+  const res={date:today(),uoe:ladder(uPer,3,0,-1),reading:ladder(rPer,2,1,0),listening:ladder(lPer,2,1,0),speaking:null,uPer,rPer,lPer};
+  const talks=by('s').map(([s,a],k)=>({task:SPK[k],...a})).filter(a=>!a.skip&&a.text);
+  if(talks.length){res.sp=rateSpeech(talks);res.speaking=res.sp.level}
+  const vals=[res.uoe,res.reading,res.listening,res.speaking].filter(v=>v!=null).sort((a,b)=>a-b);
+  res.overall=Math.max(0,vals[Math.floor((vals.length-1)/2)]);
+  S.tests=(S.tests||[]).concat(res);S.level=LV[Math.min(4,res.overall)];save();fillSettings();renderTop();
+  const name=v=>v==null?'Não avaliado':v<0?'Abaixo de A1':LV[v];
+  R.innerHTML=`<h2>Seu nível geral: ${name(res.overall)}</h2>
+  <div class="grid" style="margin:16px 0">${[['Gramática e vocabulário',res.uoe],['Reading',res.reading],['Listening',res.listening],['Speaking',res.speaking]].map(([n,v])=>`<div class="card" style="margin:0"><div class="mut">${n}</div><div class="big">${name(v)}</div></div>`).join('')}</div>
+  <p class="mut">Acertos de gramática por nível (de 5): ${LV.map((l,i)=>`${l} ${uPer[i]}`).join(' · ')}<br>Reading (de 3): ${rPer.map((v,i)=>`${LV[i+1]} ${v}`).join(' · ')} · Listening (de 3): ${lPer.map((v,i)=>`${LV[i+1]} ${v}`).join(' · ')}</p>
+  ${res.sp&&res.sp.words!=null?`<h3>Como a fala foi medida</h3><p>Estimativa por critérios fixos, sem IA: ${res.sp.avg} palavras por resposta em média${res.sp.wpm?`, ritmo de ${res.sp.wpm} palavras por minuto`:''}, ${res.sp.links} tipos de conectores e ${res.sp.structs} tipos de estruturas (tempos perfeitos, condicionais, orações relativas). A pronúncia e a correção gramatical não entram. Para uma nota da fala mais fina, compare com o EF SET.</p>`:''}
+  <p>O app agora usa o nível ${S.level}. O pilar com o nível mais baixo é onde vale colocar mais minutos. Refaça este teste nos meses 3, 6, 9 e 12 para medir o avanço, e faça o <a href="https://efset.org/" target="_blank" rel="noopener">EF SET</a> para conferir com uma prova independente.</p>
+  <button class="p" id="tAgain">Voltar</button>`;
+  $('tAgain').onclick=()=>{R.classList.add('hide');$('tIntro').classList.remove('hide');renderHist()};
+}
+function renderHist(){const h=S.tests||[];$('testNudge').classList.toggle('hide',h.length>0);$('tHist').innerHTML=h.length?'<h3>Resultados anteriores</h3>'+h.slice().reverse().map(r=>`<div class="task"><div><b>${esc(r.date)}</b> · geral ${r.overall<0?'—':LV[r.overall]} <span class="mut">(gramática ${r.uoe<0?'<A1':LV[r.uoe]}, reading ${LV[r.reading]}, listening ${LV[r.listening]}, speaking ${r.speaking==null?'—':LV[r.speaking]})</span></div></div>`).join(''):''}
+$('tStart').onclick=()=>{T={n:0,ans:[],cur:{}};$('tIntro').classList.add('hide');$('tRes').classList.add('hide');$('tRun').classList.remove('hide');tShow()};
+renderHist();
+
+/* trail of lessons */
+CONV.RP.push(...TRAIL.rp);Object.assign(CONV.OPEN,TRAIL.open);
+const UNITS=TRAIL.units,PARTS=[['lis','Ouvir','Ditado de 5 frases da lição'],['rea','Ler','Texto com perguntas e respostas faladas'],['spk','Falar','Conversa guiada de 4 falas'],['voc','Vocabulário','Palavras do texto para os flashcards']];
+const LVN=['A1','A2','B1','B2','C1'];
+const uState=i=>{S.units=S.units||{};return S.units[UNITS[i].id]=S.units[UNITS[i].id]||{}};
+const uDone=i=>PARTS.every(([p])=>uState(i)[p]);
+const uOpen=i=>i===0||uDone(i-1)||UNITS[i].lv<=levelIdx();
+const uSent=i=>BANK.sentences.slice(i*5,i*5+5);
+// suggested lesson: first unfinished one at the learner's level or above, else the first unfinished one
+const uNext=()=>{let i=UNITS.findIndex((u,k)=>uOpen(k)&&!uDone(k)&&u.lv>=Math.min(levelIdx(),4));if(i<0)i=UNITS.findIndex((u,k)=>uOpen(k)&&!uDone(k));return i};
+let viewU=null;
+function phaseOf(i){return PHASES[Math.floor(i/3)]}
+function renderTrail(){
+  const done=UNITS.filter((u,i)=>uDone(i)).length;$('trBar').style.width=(done/UNITS.length*100)+'%';
+  const nx=uNext();if(viewU==null)viewU=nx<0?UNITS.length-1:nx;
+  $('trList').innerHTML=[0,1,2,3].map(ph=>`<h3 style="margin-top:20px">Fase ${ph+1} · ${PHASES[ph].n} <span class="mut" style="font-size:14px">${PHASES[ph].m}</span></h3>`+UNITS.slice(ph*3,ph*3+3).map((u,k)=>{const i=ph*3+k,n=PARTS.filter(([p])=>uState(i)[p]).length,open=uOpen(i);
+    return `<div class="task"><div style="flex:1"><b>${uDone(i)?'✓ ':open?'':'🔒 '}Lição ${i+1} · ${esc(u.t)}</b> <span class="mut">${LVN[u.lv]}${i===nx?' · recomendada para você':''}</span><div class="mut">${n} de 4 passos</div></div><button data-uv="${i}" ${open?'':'disabled'}>${i===viewU?'Aberta':'Abrir'}</button></div>`}).join('')).join('');
+  renderUnit();renderCur();
+}
+function renderUnit(){
+  const i=viewU,u=UNITS[i],st=uState(i),rp=CONV.RP.find(r=>r.en===u.rp),words=(BANK.texts.find(t=>t.title===u.text)||{}).glossary||[];
+  $('uBox').innerHTML=`<div class="mut">Fase ${Math.floor(i/3)+1} · ${esc(phaseOf(i).n)} · nível ${LVN[u.lv]}</div><h2>Lição ${i+1}: ${esc(u.t)}</h2>
+  <div class="bubble"><b>Foco da lição:</b> ${esc(u.focus)}<div style="margin-top:6px">${u.ex.map(x=>`<i>${esc(x)}</i>`).join('<br>')}</div><div class="row" style="margin-top:8px"><button data-ufx="1">▶ Ouvir exemplos</button></div></div>
+  ${PARTS.map(([p,n,d],k)=>`<div class="task"><div style="flex:1"><b>${st[p]?'✓':k+1+'.'} ${n}</b><div class="mut">${d}${p==='rea'?': "'+esc(u.text)+'"':p==='spk'?': '+esc(rp?rp.pt:u.rp):p==='voc'?' ('+words.length+' palavras)':''}</div></div><button class="${st[p]?'':'p'}" data-us="${p}">${st[p]?'Refazer':'Começar'}</button></div>`).join('')}
+  ${uDone(i)?`<p class="ok"><b>Lição concluída.</b> ${i+1<UNITS.length?'A próxima está liberada.':'Você terminou a trilha!'}</p>`:''}`;
+}
+function renderCur(){
+  const i=uNext();if(i<0){$('curLesson').innerHTML='<h3>Trilha concluída ✓</h3><p>Você terminou as 12 lições. Refaça o teste para medir o avanço.</p>';return}
+  const n=PARTS.filter(([p])=>uState(i)[p]).length;
+  $('curLesson').innerHTML=`<div class="mut">Sua lição de hoje · Fase ${Math.floor(i/3)+1} · ${LVN[UNITS[i].lv]}</div><h3>Lição ${i+1}: ${esc(UNITS[i].t)}</h3><div class="bar" style="margin:8px 0 12px"><i style="width:${n*25}%"></i></div><p class="mut">${n} de 4 passos feitos.</p><button class="c" data-ucont="${i}">${n?'Continuar lição':'Começar lição'}</button>`;
+}
+function lessonBar(p){const i=S.curUnit;if(i==null||!p){$('lessonBar').classList.add('hide');return}
+  const part=PARTS.find(x=>x[0]===p);$('lessonBar').classList.remove('hide');
+  $('lessonBar').innerHTML=`<div class="row" style="justify-content:space-between"><span><b>Lição ${i+1} · ${esc(UNITS[i].t)}</b> · passo: ${part[1]}${uState(i)[p]?' ✓ feito':''}</span><a href="#trilha">Voltar à lição</a></div>`}
+let curPart=null;
+function startPart(i,p){
+  const u=UNITS[i];S.curUnit=i;curPart=p;save();
+  if(p==='lis'){LS=uSent(i);renderL();$('lInfo').textContent='';location.hash='listening'}
+  if(p==='rea'){R=BANK.texts.find(t=>t.title===u.text);renderR();$('rInfo').textContent='';location.hash='reading'}
+  if(p==='spk'){RPi=CONV.RP.findIndex(r=>r.en===u.rp);RPt=0;renderRpList();location.hash='speaking';renderRp()}
+  if(p==='voc'){const t=BANK.texts.find(t=>t.title===u.text)||{glossary:[]};(t.glossary||[]).forEach(g=>{const sent=(String(t.text).match(/[^.!?]+[.!?]/g)||[]).find(x=>x.toLowerCase().includes(String(g.word).toLowerCase()));addCard(String(g.word),String(g.meaning)+(sent?' · Contexto: '+sent.trim():''))});completePart('voc');location.hash='vocab'}
+  lessonBar(p);
+}
+// a part counts only when the exercise on screen is the lesson's own content
+function completePart(p){
+  const i=S.curUnit;if(i==null)return;const u=UNITS[i];
+  const mine=p==='lis'?uSent(i).every(s=>LS.includes(s)):p==='rea'?R.title===u.text:p==='spk'?RPi!=null&&CONV.RP[RPi].en===u.rp:true;
+  if(!mine||uState(i)[p])return;uState(i)[p]=true;save();renderTrail();lessonBar(p);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-uv],[data-us],[data-ucont],[data-ufx]');if(!t)return;
+  if(t.dataset.uv){viewU=+t.dataset.uv;renderTrail();scrollTo({top:0,behavior:'smooth'})}
+  if(t.dataset.us)startPart(viewU,t.dataset.us);
+  if(t.dataset.ucont){viewU=+t.dataset.ucont;renderTrail();location.hash='trilha'}
+  if(t.dataset.ufx)sayLines(UNITS[viewU].ex.map(x=>({t:x})),.95);
+});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);const map={listening:'lis',reading:'rea',speaking:'spk',vocab:'voc'};lessonBar(S.curUnit!=null&&curPart&&map[k]===curPart?curPart:null)});
+
+/* backup file for the web version, where there is no account sync */
+$('bkOut').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='vit-english-progresso-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('bkInB').onclick=()=>$('bkIn').click();
+$('bkIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||typeof d!=='object'||!d.start)throw 0;S=Object.assign(S,d);save();location.reload()}catch(err){$('bkInfo').textContent='Esse arquivo não é um progresso do VIT English.'}e.target.value=''};
+// free mic outside Claude: the browser's own speech recognition (Chrome, Edge, Safari), same shape as Claude's dictation
+function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,cb={p:()=>{},f:()=>{},s:()=>{}};
+  return{onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    start:()=>new Promise((ok,no)=>{rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=true;
+      rec.onstart=()=>{cb.s({state:'listening'});ok()};
+      rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;(e.results[i].isFinal?cb.f:cb.p)({text:t})}};
+      rec.onerror=e=>{if(e.error==='not-allowed')no({code:'not_granted'})};
+      rec.onend=()=>cb.s({state:'idle'});
+      try{rec.start()}catch(err){no(err)}}),
+    stop:()=>{if(rec)rec.stop();return Promise.resolve()}}}
+function wireDict(d){dict=d;if(!d)return;d.onPartial(({text})=>onHeard(text,false));d.onFinal(({text})=>onHeard(text,true));d.onState(({state})=>{if(state==='idle'){if(micTarget&&micTarget.kind==='test')tMicIdle();micTarget=null}document.querySelectorAll('[data-mic]').forEach(b=>b.textContent=state==='listening'&&micTarget&&micTarget.kind==='ans'&&micTarget.id===b.dataset.mic?'■ Parar':'🎙 Falar')})}
+
+/* boot */
+fillSettings();renderTop();markPhase();renderL();renderR();renderSh();renderRpList();renderRp();renderTrail();route();
+(async()=>{
+  if(!window.claude||!claude.use){wireDict(webDict());$('sync').textContent='Progresso salvo neste navegador. Para outro aparelho, use "Levar o progresso" na aba Plano.';return}
+  claude.use('tts').then(t=>{tts=t}).catch(()=>{});
+  claude.use('dictation').then(wireDict).catch(()=>{});
+  try{db=await claude.use('db');await pull()}catch(e){db=null}
+})();
+}
+</script>
+</body>
+</html>
